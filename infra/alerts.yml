@@ -1,0 +1,53 @@
+# Alerting rules: the situations an on-call engineer should hear about.
+# Each one watches a symptom users would feel, not an internal detail.
+
+groups:
+  - name: queuepilot
+    rules:
+      - alert: QueuePilotApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "QueuePilot API is not responding"
+          description: "Prometheus cannot scrape the API. Clients cannot submit or inspect jobs."
+
+      - alert: QueuePilotNoWorkers
+        expr: queuepilot_workers_alive == 0 and on() queuepilot_jobs{status="QUEUED"} > 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Jobs are waiting but no worker is alive"
+          description: "{{ $value }} live workers while jobs are queued. Nothing is being processed."
+
+      - alert: QueuePilotQueueFallingBehind
+        expr: queuepilot_oldest_queued_job_age_seconds > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Oldest ready job has waited {{ $value | humanizeDuration }}"
+          description: "Workers are not keeping up. Add workers or look for slow/stuck jobs."
+
+      - alert: QueuePilotDeadLetterGrowing
+        expr: delta(queuepilot_jobs{status="DEAD"}[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Jobs are being dead-lettered"
+          description: "{{ $value }} more dead-letter jobs in the last 10 minutes. Check the dashboard's Dead letter page."
+
+      - alert: QueuePilotHighFailureRate
+        expr: |
+          sum(rate(queuepilot_jobs_executed_total{outcome!="succeeded"}[5m]))
+            / sum(rate(queuepilot_jobs_executed_total[5m])) > 0.25
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of job attempts are failing"
+          description: "Retries are absorbing it for now, but a downstream dependency is probably unhealthy."
+
+      - alert: QueuePilotWorkersCrashing
+        expr: increase(queuepilot_jobs_recovered_total[10m]) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} jobs recovered from dead workers in 10 minutes"
+          description: "Workers are dying mid-job (crashes, OOM kills, restarts). Jobs are being retried, but find the cause."

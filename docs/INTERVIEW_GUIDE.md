@@ -1,0 +1,104 @@
+# Explaining QueuePilot in an interview
+
+## The 30-second pitch
+
+> "QueuePilot is a background-job platform I built to understand reliable
+> distributed execution. PostgreSQL is the source of truth; workers claim jobs
+> atomically with `SELECT … FOR UPDATE SKIP LOCKED`, hold time-limited leases
+> with fencing tokens, and a dispatcher recovers jobs from crashed workers when
+> their lease expires. Failed jobs retry with exponential backoff and jitter,
+> then go to a dead-letter queue. Submissions are idempotent. Execution is
+> at-least-once, so handlers are idempotent too. I proved it with a chaos
+> simulation: 500 documents while a worker was hard-killed every 5 seconds,
+> 41 kills, zero jobs lost, zero duplicate results."
+
+## The 2-minute walkthrough (draw this)
+
+1. **Client → API**: validates, fingerprints the request, `INSERT … ON CONFLICT
+   (idempotency_key) DO NOTHING`, commits, *then* pushes a wake-up token to Redis.
+2. **Worker**: wakes on the token (or polls), claims N jobs in one statement,
+   runs each in its own process, renews leases every lease/3.
+3. **Finish**: one guarded UPDATE: `WHERE id = … AND lease_token = :mine`.
+4. **Failure**: one statement records the attempt and picks RETRYING / DEAD / FAILED.
+5. **Dispatcher**: promotes due jobs; reaps expired leases (crash recovery).
+6. **Observability**: dashboard (live state), Prometheus (trends + alerts), JSON logs (detail).
+
+## Questions you will get, with answers
+
+**Why not just use Redis (or RabbitMQ/Kafka) as the queue?**
+Jobs need durable state, history and queries ("show me dead jobs of type X").
+PostgreSQL gives transactions, constraints and `SKIP LOCKED`, which is enough
+for thousands of jobs per second. Redis here is only an optimisation (instant
+wake-up), so losing it costs latency, never correctness. At much larger scale
+I'd consider a log like Kafka, but then I'd need an outbox to keep it
+consistent with the database.
+
+**How do you stop two workers running the same job?**
+Claiming is one atomic statement with `FOR UPDATE SKIP LOCKED`: a row locked by
+one claimer is invisible to the others. Tested with 8 threads racing over 300
+jobs, and 3 real processes over 150 jobs: every job claimed exactly once.
+
+**What happens if a worker crashes mid-job?**
+It stops renewing its lease. After `LEASE_SECONDS` the dispatcher's reaper
+records the attempt as `LEASE_EXPIRED` and schedules a retry; another worker
+picks it up. The job processes of the dead worker exit by themselves (orphan guard).
+
+**What if a worker is only *paused* (GC, VM freeze) and then comes back?**
+That's the zombie case. By then its job has a new owner and a new fencing token.
+Its "complete" UPDATE says `WHERE lease_token = 7`, the row now has 8, so 0 rows
+change and its result is discarded. The worker also notices at its next renewal
+and kills the job.
+
+**So is it exactly-once?**
+No, and nobody can promise that for external side effects. If the worker sends
+an email and dies before recording success, the job runs again. The guarantee
+is at-least-once execution and at-most-one *recorded* result per attempt; the
+handler must be idempotent. The demo handler upserts on `document_id`; the
+simulation showed 13 documents executed twice, and still exactly one row each.
+
+**Why a process per job instead of threads or asyncio?**
+Timeouts. A Python thread can't be killed safely; a process can. It also
+contains crashes (segfault, `os._exit`, OOM) to that one job. Trade-off:
+~0.3 s start-up per job; a pre-forked pool would be the optimisation.
+
+**Why exponential backoff with jitter?**
+Without backoff a broken dependency is hammered; without jitter, 500 jobs that
+failed together retry together and knock it over again (thundering herd).
+
+**How does idempotent submission work under concurrency?**
+The unique constraint is the referee, not application code. "Check then insert"
+races; `INSERT … ON CONFLICT DO NOTHING` doesn't. The losing requests read the
+winner's row and compare request fingerprints (same → replay 200, different → 409).
+Tested with 20 simultaneous identical requests: one 201, nineteen 200s, one job.
+
+**How would you scale it?**
+API: stateless, add replicas. Workers: `docker compose up --scale worker=N`.
+The database is the bottleneck: tune the partial indexes, batch claims (already
+done), archive old jobs/events, add read replicas for the dashboard. Separate
+queues per job type if one type shouldn't starve others.
+
+**How do you know it's healthy in production?**
+Alert on symptoms: oldest queued job age (are we keeping up?), dead-letter
+growth, failure rate, no live workers, jobs recovered from crashed workers.
+
+**What was the hardest bug?**
+Pick a real one:
+* *Windows Ctrl+C race*: the console signal reached job processes before they
+  could ignore it, so jobs looked FAILED during graceful shutdown. Fix: a job
+  killed while the worker is stopping is "interrupted" → re-queued.
+* *Garnet BLPOP across databases*: waiters on the same key in different DB
+  numbers blocked each other's wake-ups; found by an experiment, fixed by
+  namespacing keys per environment. The system kept working meanwhile because
+  Redis is only a hint, which shows why that design choice matters.
+* *Simulator orphan*: the chaos thread could start a replacement worker after
+  shutdown had snapshotted the worker list; fixed with a lock and a stopping flag.
+
+## Numbers worth remembering
+
+| | |
+|---|---|
+| Tests | 225+ backend (unit + integration against real PostgreSQL/Redis), 31 frontend |
+| Chaos run | 500 docs, 41 worker kills, 136 lease recoveries, 0 lost, 0 duplicate results |
+| Duplicate storm | 50 re-submissions → 0 new jobs; 5 conflicting reuses → 409 |
+| Lease / renewal | 30 s / every 10 s (configurable) |
+| Backoff | 2 s × 2ⁿ, capped at 5 min, ×0.5–1.0 jitter |

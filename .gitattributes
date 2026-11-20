@@ -1,0 +1,12 @@
+# Keep Unix line endings in the repository and in checkouts, so files copied
+# into Linux containers (shell scripts, nginx/Prometheus configs, Python) work
+# even on Windows machines with core.autocrlf=true.
+* text=auto eol=lf
+
+# Windows-only scripts keep Windows line endings.
+*.ps1 text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.ico binary
