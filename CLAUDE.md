@@ -105,15 +105,13 @@ scripts/                        queuepilot.ps1, services.ps1, check-all.ps1, run
 
 ## Open items (as of 2026-11-24)
 
-1. **Uncommitted work** (tested, not committed): `scripts/queuepilot.ps1`
-   (hidden background runner), the simplified "Processing" panel in
-   `frontend/src/components/WorkersPanel.tsx` (+ test), and `describeEvent()`
-   in `frontend/src/lib/format.ts`. Ask before committing.
-2. **Paused, waiting for the user:** hiding worker names elsewhere in the
+1. **Paused, waiting for the user:** hiding worker names elsewhere in the
    dashboard. The Processing panel already hides process details (the user
    chose "simple status only"). I then started removing worker names from the
    activity feed and job detail page (`describeEvent()` was added, but nothing
    uses it yet), and the user **stopped those edits**. Don't continue without
    asking; `describeEvent()` may need removing if they don't want it.
-3. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
-4. No git remote; the user hasn't asked to push anywhere.
+2. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
+3. No git remote; the user hasn't asked to push anywhere.
+
+Everything else is committed (latest: e1e2e97). Ask before committing new work.
