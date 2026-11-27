@@ -15,6 +15,15 @@ document-processing demo.
 | [docs/SEMANTICS.md](docs/SEMANTICS.md) | Exactly what is guaranteed (at-least-once) and how to write idempotent handlers |
 | [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) | How to explain the project, and answers to likely questions |
 
+## Quickest start (Windows)
+
+Double-click **`Start QueuePilot.bat`** in the project folder. Everything
+starts invisibly in the background and the dashboard opens in your browser.
+Double-click **`Stop QueuePilot.bat`** to stop it. (One-time setup first:
+`scripts\services.ps1 init`, see below.)
+
+New to the project? Read [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md).
+
 ## Quick start A: Windows, no Docker (portable services)
 
 From the project folder, in PowerShell:
@@ -104,7 +113,8 @@ All settings are environment variables (see [.env.example](.env.example)):
 database and Redis connection, `WORKER_CONCURRENCY`, `LEASE_SECONDS`,
 `POLL_INTERVAL_SECONDS`, `SHUTDOWN_GRACE_SECONDS`, `DISPATCH_INTERVAL_SECONDS`,
 `DEFAULT_MAX_ATTEMPTS`, `DEFAULT_TIMEOUT_SECONDS`, `BACKOFF_BASE_SECONDS`,
-`BACKOFF_MAX_SECONDS`, `REDIS_KEY_PREFIX`. No credential has a default in code.
+`BACKOFF_MAX_SECONDS`, `REDIS_KEY_PREFIX`, `EXECUTOR_MODE` (`pool` = warm reusable job
+processes, the default; `process` = a fresh process per job), `POOL_MAX_JOBS_PER_PROCESS`. No credential has a default in code.
 
 ## Layout
 

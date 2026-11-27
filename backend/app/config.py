@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     lease_seconds: int = Field(default=30, ge=3)
     poll_interval_seconds: float = Field(default=2.0, gt=0)
     shutdown_grace_seconds: int = Field(default=20, ge=0)
+    # "pool": reuse warm job processes (fast). "process": a fresh process per job
+    # (strongest isolation, ~0.8 s slower per job). See app/worker/executor.py.
+    executor_mode: Literal["pool", "process"] = "pool"
+    pool_max_jobs_per_process: int = Field(default=100, ge=1)
     dispatch_interval_seconds: float = Field(default=1.0, gt=0)
 
     # Retry defaults

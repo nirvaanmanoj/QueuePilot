@@ -31,6 +31,11 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+# Imported at module load (not inside persist()) so a pool process pays this
+# cost once when it starts, instead of on its first document.
+import psycopg
+
+from app.config import get_settings
 from app.handlers.registry import JobContext, PermanentError, handler
 
 VOCABULARY = (
@@ -110,10 +115,6 @@ _UPSERT_SQL = """
 
 def persist(analysis: Analysis, job_id: str) -> int:
     """Idempotent write of the document's result. Returns processing_count."""
-    import psycopg  # imported lazily: only this handler needs a DB connection
-
-    from app.config import get_settings
-
     s = get_settings()
     with psycopg.connect(
         host=s.postgres_host, port=s.postgres_port, dbname=s.postgres_db,

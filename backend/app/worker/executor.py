@@ -1,15 +1,32 @@
-"""Run one job in its own child process.
+"""Run jobs in child processes, in one of two modes (EXECUTOR_MODE).
 
-Why a process per job instead of a thread?
+Why child processes at all, instead of threads?
   * A thread cannot be killed safely in Python; a process can. That is what
-    makes real timeouts possible (Phase 5).
+    makes real timeouts possible.
   * A handler that crashes the interpreter (segfault, os._exit, OOM kill)
     takes down only its own process; the worker survives and records it.
-The cost is ~100-300 ms of process start-up per job, which is fine for
-background jobs that take seconds. (A reusable process pool would be faster
-but makes killing one stuck job much harder.)
 
-This module must stay light: the child re-imports it on start-up.
+"process" mode: a brand-new process per job (JobExecution).
+  Strongest isolation, but every job pays process start-up and re-imports
+  every library: measured ~0.8 s of overhead per job on this machine.
+
+"pool" mode (default): a small pool of long-lived processes (ProcessPool),
+  one per worker slot, with libraries already loaded. A job is sent to an
+  idle process over a pipe and the process stays alive for the next one.
+  Safety is kept by REPLACING a process whenever anything is off:
+    * timeout or lost lease -> that process is killed and replaced
+    * crash (os._exit, segfault) -> detected, replaced
+    * after `max_jobs_per_process` jobs -> retired and replaced (limits slow
+      memory leaks and state left behind by handlers; like Celery's
+      max-tasks-per-child)
+  Trade-off: consecutive jobs share a process, so a handler that mutates
+  global state could affect the next job. Recycling bounds that risk; use
+  "process" mode where full isolation matters more than speed.
+
+Both modes return a handle with the same interface (poll / sentinel /
+elapsed / terminate / process), so the worker loop doesn't care which is used.
+
+This module must stay light: child processes re-import it on start-up.
 """
 
 from __future__ import annotations
@@ -21,9 +38,10 @@ import signal
 import threading
 import time
 import traceback
+from collections import deque
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
-from typing import Any
+from typing import Any, Protocol
 
 # "spawn" starts a fresh interpreter: identical behaviour on Windows and Linux,
 # and no inherited database/Redis connections from the parent.
@@ -39,6 +57,8 @@ class ExecutionOutcome:
     crashed: bool = False    # process died without reporting back
     timed_out: bool = False  # killed for exceeding timeout_seconds
 
+
+# --- code that runs inside the child processes --------------------------------------
 
 def _exit_if_parent_dies() -> None:
     """Orphan guard: if the worker is killed abruptly (kill -9, Task Manager,
@@ -56,20 +76,23 @@ def _exit_if_parent_dies() -> None:
     threading.Thread(target=watch, name="orphan-guard", daemon=True).start()
 
 
-def _child_main(job_type: str, payload: dict[str, Any], context: dict[str, Any], conn: Connection) -> None:
+def _prepare_child() -> None:
     # Shutdown is the worker's decision: Ctrl+C / Ctrl+Break must not kill the
     # job directly, otherwise a graceful shutdown could not let it finish.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, signal.SIG_IGN)
     _exit_if_parent_dies()
+
+
+def _run_handler(job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> tuple[Any, ...]:
+    """Run one job; never raises. Returns the message to send to the worker."""
     try:
         from app.handlers import JobContext, PermanentError, get_handler
 
         fn = get_handler(job_type)
         if fn is None:
-            conn.send(("error", f"no handler registered for job type {job_type!r}", True))
-            return
+            return ("error", f"no handler registered for job type {job_type!r}", True)
         try:
             result = fn(payload, JobContext(**context))
             if result is None:
@@ -77,18 +100,97 @@ def _child_main(job_type: str, payload: dict[str, Any], context: dict[str, Any],
             elif not isinstance(result, dict):
                 result = {"value": result}
             json.dumps(result)  # must be storable as JSON
-            conn.send(("ok", result))
+            return ("ok", result)
         except PermanentError as exc:
-            conn.send(("error", f"PermanentError: {exc}", True))
-        except BaseException as exc:  # noqa: BLE001 - report *everything* to the worker
-            tb = traceback.format_exc(limit=6)
-            conn.send(("error", f"{type(exc).__name__}: {exc}\n{tb}", False))
+            return ("error", f"PermanentError: {exc}", True)
+    except BaseException as exc:  # noqa: BLE001 - report *everything* to the worker
+        tb = traceback.format_exc(limit=6)
+        return ("error", f"{type(exc).__name__}: {exc}\n{tb}", False)
+
+
+def _child_main(job_type: str, payload: dict[str, Any], context: dict[str, Any], conn: Connection) -> None:
+    """Process mode: run exactly one job, report, exit."""
+    _prepare_child()
+    try:
+        conn.send(_run_handler(job_type, payload, context))
     finally:
         conn.close()
 
 
+def _pool_child_main(conn: Connection) -> None:
+    """Pool mode: load the handlers once, then run jobs until told to stop."""
+    _prepare_child()
+    import app.handlers  # noqa: F401  (pay the import cost once, not per job)
+    from app.config import get_settings
+
+    get_settings()  # read .env / environment once, too
+
+    while True:
+        try:
+            message = conn.recv()
+        except (EOFError, OSError):  # the worker went away
+            return
+        if message[0] == "stop":
+            return
+        _, job_type, payload, context = message
+        conn.send(_run_handler(job_type, payload, context))
+
+
+# --- helpers used by the worker (parent) side ----------------------------------------
+
+def _pipe_state(conn: Connection) -> bool | None:
+    """True = a message is waiting, False = nothing yet, None = pipe closed.
+
+    On Windows, polling a pipe whose other end died raises BrokenPipeError
+    instead of returning True, so both cases are normalised here.
+    """
+    try:
+        return conn.poll()
+    except (BrokenPipeError, EOFError, OSError):
+        return None
+
+
+def _to_outcome(message: tuple[Any, ...]) -> ExecutionOutcome:
+    if message[0] == "ok":
+        return ExecutionOutcome(ok=True, result=message[1])
+    return ExecutionOutcome(ok=False, error=message[1], permanent=message[2])
+
+
+def _crash_outcome(process: Any) -> ExecutionOutcome:
+    process.join(timeout=5)
+    return ExecutionOutcome(
+        ok=False, crashed=True,
+        error=f"job process exited unexpectedly (exit code {process.exitcode})",
+    )
+
+
+def _stop_process(process: Any) -> None:
+    """Stop a child now (SIGTERM / TerminateProcess), escalating to kill."""
+    if process.is_alive():
+        process.terminate()
+        process.join(timeout=5)
+        if process.is_alive():
+            process.kill()
+            process.join(timeout=5)
+
+
+class Execution(Protocol):
+    """What the worker needs from a running job, whichever mode runs it."""
+
+    process: Any
+
+    @property
+    def sentinel(self) -> Any: ...
+    @property
+    def elapsed(self) -> float: ...
+    def poll(self) -> ExecutionOutcome | None: ...
+    def terminate(self) -> None: ...
+
+
+# --- process mode ----------------------------------------------------------------------
+
 class JobExecution:
-    """Handle to a job running in a child process."""
+    """Handle to a job running in its own, single-use child process."""
 
     def __init__(self, job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> None:
         reader, writer = _CTX.Pipe(duplex=False)
@@ -112,55 +214,203 @@ class JobExecution:
     def elapsed(self) -> float:
         return time.monotonic() - self.started_monotonic
 
-    def _pipe_state(self) -> bool | None:
-        """True = a message is waiting, False = nothing yet, None = pipe closed.
-
-        On Windows, polling a pipe whose writer died raises BrokenPipeError
-        instead of returning True, so both cases are normalised here.
-        """
-        try:
-            return self._reader.poll()
-        except (BrokenPipeError, EOFError, OSError):
-            return None
-
     def poll(self) -> ExecutionOutcome | None:
         """Non-blocking: the outcome if the job has finished, else None."""
-        state = self._pipe_state()
+        state = _pipe_state(self._reader)
         if state:
             try:
                 message = self._reader.recv()
             except (EOFError, OSError):  # closed without a complete message
-                message = None
+                return _crash_outcome(self.process)
             self.process.join(timeout=5)
-            if message is None:
-                return self._crash_outcome()
-            if message[0] == "ok":
-                return ExecutionOutcome(ok=True, result=message[1])
-            return ExecutionOutcome(ok=False, error=message[1], permanent=message[2])
-
+            return _to_outcome(message)
         if state is None:
-            return self._crash_outcome()
+            return _crash_outcome(self.process)
         if not self.process.is_alive():
             # It may have sent its result just before exiting; check once more.
-            if self._pipe_state():
+            if _pipe_state(self._reader):
                 return self.poll()
-            return self._crash_outcome()
+            return _crash_outcome(self.process)
         return None
 
-    def _crash_outcome(self) -> ExecutionOutcome:
-        self.process.join(timeout=5)
-        return ExecutionOutcome(
-            ok=False,
-            crashed=True,
-            error=f"job process exited unexpectedly (exit code {self.process.exitcode})",
-        )
+    def terminate(self) -> None:
+        _stop_process(self.process)
+        self._reader.close()
+
+
+class ProcessPerJobExecutor:
+    """EXECUTOR_MODE=process: a fresh process for every job."""
+
+    def run(self, job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> JobExecution:
+        return JobExecution(job_type, payload, context)
+
+    def close(self) -> None:
+        pass
+
+
+# --- pool mode -------------------------------------------------------------------------
+
+class _PoolMember:
+    """One long-lived child process and the pipe to talk to it."""
+
+    def __init__(self, name: str) -> None:
+        parent_end, child_end = _CTX.Pipe(duplex=True)
+        self.conn = parent_end
+        self.process = _CTX.Process(target=_pool_child_main, args=(child_end,), daemon=True, name=name)
+        self.process.start()
+        child_end.close()
+        self.jobs_run = 0
+
+    def is_alive(self) -> bool:
+        return self.process.is_alive()
+
+    def stop(self) -> None:
+        """Ask it to exit after its current job (it is idle when this is called)."""
+        try:
+            self.conn.send(("stop",))
+        except OSError:
+            pass
+        self.process.join(timeout=3)
+        self.kill()
+
+    def kill(self) -> None:
+        _stop_process(self.process)
+        try:
+            self.conn.close()
+        except OSError:
+            pass
+
+
+class PooledExecution:
+    """Handle to a job running inside a pool process."""
+
+    def __init__(self, pool: ProcessPool, member: _PoolMember,
+                 job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> None:
+        self._pool = pool
+        self._member = member
+        self._finished = False
+        self.process = member.process
+        self.started_monotonic = time.monotonic()
+        try:
+            member.conn.send(("run", job_type, payload, context))
+        except OSError:
+            pass  # the process died just before; poll() reports it as a crash
+
+    @property
+    def sentinel(self) -> Connection:
+        """Becomes ready when the result arrives or the process dies."""
+        return self._member.conn
+
+    @property
+    def elapsed(self) -> float:
+        return time.monotonic() - self.started_monotonic
+
+    def poll(self) -> ExecutionOutcome | None:
+        if self._finished:
+            return None
+        conn = self._member.conn
+        state = _pipe_state(conn)
+        if state:
+            try:
+                message = conn.recv()
+            except (EOFError, OSError):
+                return self._crashed()
+            self._member.jobs_run += 1
+            self._finish(reusable=True)
+            return _to_outcome(message)
+        if state is None or not self.process.is_alive():
+            if state is False and _pipe_state(conn):  # sent its result just before dying
+                return self.poll()
+            return self._crashed()
+        return None
 
     def terminate(self) -> None:
-        """Stop the child now (SIGTERM / TerminateProcess), escalating to kill."""
-        if self.process.is_alive():
-            self.process.terminate()
-            self.process.join(timeout=5)
-            if self.process.is_alive():
-                self.process.kill()
-                self.process.join(timeout=5)
-        self._reader.close()
+        """Timeout / lost lease / shutdown: kill this process; the pool replaces it."""
+        if not self._finished:
+            self._member.kill()
+            self._finish(reusable=False)
+
+    def _crashed(self) -> ExecutionOutcome:
+        outcome = _crash_outcome(self.process)
+        self._finish(reusable=False)
+        return outcome
+
+    def _finish(self, *, reusable: bool) -> None:
+        if not self._finished:
+            self._finished = True
+            self._pool._release(self._member, reusable=reusable)
+
+
+class ProcessPool:
+    """EXECUTOR_MODE=pool: `size` warm processes, reused, replaced when unhealthy."""
+
+    def __init__(self, size: int, max_jobs_per_process: int = 100) -> None:
+        self.size = size
+        self.max_jobs_per_process = max_jobs_per_process
+        self._idle: deque[_PoolMember] = deque()
+        self._busy: set[_PoolMember] = set()
+        self._spawned = 0
+        self._closed = False
+        for _ in range(size):  # warm start: the first jobs don't pay start-up either
+            self._idle.append(self._spawn())
+
+    @property
+    def spawned(self) -> int:
+        """How many processes this pool has started in total (replacements included)."""
+        return self._spawned
+
+    @property
+    def live_pids(self) -> list[int]:
+        return [m.process.pid for m in (*self._idle, *self._busy) if m.is_alive()]
+
+    def run(self, job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> PooledExecution:
+        if self._closed:
+            raise RuntimeError("pool is closed")
+        return PooledExecution(self, self._acquire(), job_type, payload, context)
+
+    def close(self) -> None:
+        """Stop every process (the worker calls this when it shuts down)."""
+        self._closed = True
+        for member in list(self._idle):
+            member.stop()
+        for member in list(self._busy):
+            member.kill()
+        self._idle.clear()
+        self._busy.clear()
+
+    def _spawn(self) -> _PoolMember:
+        self._spawned += 1
+        return _PoolMember(f"pool-{os.getpid()}-{self._spawned}")
+
+    def _acquire(self) -> _PoolMember:
+        while self._idle:
+            member = self._idle.popleft()
+            if member.is_alive():
+                self._busy.add(member)
+                return member
+            member.kill()  # died while idle (e.g. killed externally)
+        member = self._spawn()
+        self._busy.add(member)
+        return member
+
+    def _release(self, member: _PoolMember, *, reusable: bool) -> None:
+        self._busy.discard(member)
+        if self._closed:
+            member.kill()
+            return
+        if reusable and member.is_alive() and member.jobs_run < self.max_jobs_per_process:
+            self._idle.append(member)
+            return
+        if reusable:
+            member.stop()  # healthy but retired: let it exit cleanly
+        else:
+            member.kill()
+        # Keep the pool warm so the next job doesn't pay process start-up.
+        if len(self._idle) + len(self._busy) < self.size:
+            self._idle.append(self._spawn())
+
+
+def make_executor(mode: str, size: int, max_jobs_per_process: int = 100) -> ProcessPool | ProcessPerJobExecutor:
+    if mode == "process":
+        return ProcessPerJobExecutor()
+    return ProcessPool(size, max_jobs_per_process)

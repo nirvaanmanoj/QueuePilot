@@ -56,10 +56,19 @@ is at-least-once execution and at-most-one *recorded* result per attempt; the
 handler must be idempotent. The demo handler upserts on `document_id`; the
 simulation showed 13 documents executed twice, and still exactly one row each.
 
-**Why a process per job instead of threads or asyncio?**
+**Why processes instead of threads or asyncio?**
 Timeouts. A Python thread can't be killed safely; a process can. It also
-contains crashes (segfault, `os._exit`, OOM) to that one job. Trade-off:
-~0.3 s start-up per job; a pre-forked pool would be the optimisation.
+contains crashes (segfault, `os._exit`, OOM) to that one job.
+
+**Didn't that make it slow?**
+It did at first: starting a fresh process per job cost ~0.8 s, so ~10 no-op
+jobs/s. I measured it, then switched to a **pool of warm processes** per
+worker that are reused, killed and replaced on timeout or crash, and retired
+every 100 jobs. Result: overhead 777 ms → 16 ms, document throughput 2.9 →
+24.9/s, and the 500-document chaos run went from 245 s to 58 s with all
+invariants still passing. The trade-off is that consecutive jobs share a
+process, so leftover global state could leak between them; recycling bounds
+that, and a `process` mode keeps full isolation available.
 
 **Why exponential backoff with jitter?**
 Without backoff a broken dependency is hammered; without jitter, 500 jobs that
@@ -97,8 +106,9 @@ Pick a real one:
 
 | | |
 |---|---|
-| Tests | 225+ backend (unit + integration against real PostgreSQL/Redis), 31 frontend |
-| Chaos run | 500 docs, 41 worker kills, 136 lease recoveries, 0 lost, 0 duplicate results |
+| Tests | 246 backend (unit + integration against real PostgreSQL/Redis), 34 frontend |
+| Chaos run | 500 docs: 0 lost, 0 duplicate results (process-per-job: 245 s; worker pool: 58 s) |
+| Worker pool speed-up | overhead 777 ms → 16 ms per job; documents 2.9 → 24.9 per second |
 | Duplicate storm | 50 re-submissions → 0 new jobs; 5 conflicting reuses → 409 |
 | Lease / renewal | 30 s / every 10 s (configurable) |
 | Backoff | 2 s × 2ⁿ, capped at 5 min, ×0.5–1.0 jitter |

@@ -45,7 +45,7 @@ from app.queue.claiming import (
     renew_leases,
 )
 from app.queue.signals import notify_jobs_available, wakeup_key
-from app.worker.executor import ExecutionOutcome, JobExecution
+from app.worker.executor import Execution, ExecutionOutcome, make_executor
 from app.workers_registry import WorkerInfo, publish_heartbeat, remove_heartbeat
 
 log = logging.getLogger("queuepilot.worker")
@@ -66,7 +66,7 @@ def make_worker_id() -> str:
 @dataclass
 class _Slot:
     job: ClaimedJob
-    execution: JobExecution
+    execution: Execution
     outcome: ExecutionOutcome | None = field(default=None)
 
 
@@ -100,10 +100,15 @@ class Worker:
         return list(self._slots)
 
     def run(self) -> None:
+        # Pool mode starts `concurrency` warm job processes here, once, instead
+        # of one new process per job.
+        self._executor = make_executor(
+            self.settings.executor_mode, self.concurrency, self.settings.pool_max_jobs_per_process
+        )
         log.info(
             "worker started",
             extra={"worker_id": self.worker_id, "concurrency": self.concurrency, "pid": os.getpid(),
-                   "lease_seconds": self.settings.lease_seconds},
+                   "lease_seconds": self.settings.lease_seconds, "executor": self.settings.executor_mode},
         )
         try:
             while not self._stop.is_set():
@@ -116,6 +121,7 @@ class Worker:
                     self._idle_wait()
             self._drain()
         finally:
+            self._executor.close()
             try:
                 remove_heartbeat(get_redis(), self.worker_id)
             except redis.RedisError:
@@ -151,7 +157,7 @@ class Worker:
         )
         log.info("job started", extra=self._log_extra(job))
         try:
-            execution = JobExecution(job.job_type, job.payload, context.to_dict())
+            execution = self._executor.run(job.job_type, job.payload, context.to_dict())
         except Exception as exc:  # e.g. the OS refused to start a process
             log.exception("could not start job process", extra={"job_id": str(job.id)})
             outcome = ExecutionOutcome(ok=False, error=f"could not start job process: {exc!r}")

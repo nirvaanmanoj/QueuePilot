@@ -2,15 +2,17 @@
 
 Read this first in every session. It replaces re-reading old chats.
 Deeper docs: `README.md` (how to run), `docs/ARCHITECTURE.md` (design),
-`docs/SEMANTICS.md` (guarantees), `docs/INTERVIEW_GUIDE.md` (talking points).
+`docs/SEMANTICS.md` (guarantees), `docs/INTERVIEW_GUIDE.md` (talking points),
+`docs/STUDY_GUIDE.md` (beginner explanation of everything; keep it current
+when behaviour changes).
 
 ## What this is
 
 A reliable background-job platform the user built to learn from and explain in
 technical interviews: FastAPI + PostgreSQL (source of truth) + Redis (wake-up
 hints and heartbeats only) + worker processes + dispatcher + React dashboard +
-Prometheus. All 10 planned phases are **done**. 225 backend and 34 frontend
-tests pass.
+Prometheus. All 10 planned phases are **done**, plus a worker process pool
+(2026-11-27). 246 backend and 34 frontend tests pass.
 
 ## Working with this user
 
@@ -29,7 +31,11 @@ tests pass.
 ## Run it
 
 Everything runs as **hidden background processes** (the user asked for no
-visible windows):
+visible windows). The user starts/stops it by double-clicking
+**`Start QueuePilot.bat`** / **`Stop QueuePilot.bat`** in the project folder
+(they call `scripts\launch.ps1`, which runs the real work in a separate
+invisible PowerShell so closing the window can't kill the services). Same
+thing from a terminal:
 
 ```powershell
 .\scripts\queuepilot.ps1 start      # DBs + API + dispatcher + 2 workers + dashboard
@@ -92,7 +98,8 @@ that started services**: it can kill them.
 ```
 backend/app/queue/claiming.py   the critical SQL: claim (SKIP LOCKED), finish/fail (fenced by lease_token), renew, reaper lock
 backend/app/worker/main.py      worker loop: claim, child-process run, timeouts, lease renewal, heartbeats, graceful drain
-backend/app/worker/executor.py  one spawn'd child process per job, orphan guard
+backend/app/worker/executor.py  EXECUTOR_MODE: pool (default; warm reused processes, replaced on
+                                timeout/crash, recycled every 100 jobs) or process (fresh per job); orphan guard
 backend/app/dispatcher/main.py  promote PENDING/RETRYING -> QUEUED, reap expired leases
 backend/app/services/           submission (idempotency + fingerprint), queries, manual retry
 backend/app/handlers/           registry, document.process (idempotent upsert), demo.* handlers
@@ -103,7 +110,21 @@ demo/simulate_documents.py      500-doc chaos simulation with invariant checks
 scripts/                        queuepilot.ps1, services.ps1, check-all.ps1, run-workers.ps1, run-dispatcher.ps1
 ```
 
-## Open items (as of 2026-11-24)
+## Performance (2 workers × 4 slots; benchmark: `.tmpench.py`, needs the system running)
+
+| | process per job (before) | pool (now, default) |
+|---|---|---|
+| no-op job overhead | 777 ms | 16 ms |
+| no-op jobs / s | 9.8 | 56 |
+| documents / s (p95) | 2.9 (4.3 s) | 24.9 (0.53 s) |
+| 500-doc chaos run | 245 s | 58 s, all checks passed |
+
+Known flake: `test_all_workers_killed_mid_run_then_restarted` failed once in
+process mode under heavy load on 2026-11-27 and couldn't be reproduced in 8
+reruns (both modes). Investigate if it recurs.
+
+## Open items (as of 2026-11-27)
+
 
 1. **Paused, waiting for the user:** hiding worker names elsewhere in the
    dashboard. The Processing panel already hides process details (the user

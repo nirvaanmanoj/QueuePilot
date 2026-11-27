@@ -16,7 +16,7 @@ flowchart TB
     dispatcher -.-> redis
     redis -.->|BLPOP doorbell| workers
     subgraph workers["Worker processes ×N"]
-        w["supervisor loop<br/>claim · renew lease · record"] --> c["one child process per job"]
+        w["supervisor loop<br/>claim · renew lease · record"] --> c["pool of warm job processes"]
     end
     workers -->|"claim / renew / finish (fenced)"| pg
     workers -.->|heartbeat (TTL)| redis
@@ -144,10 +144,25 @@ lock-step (thundering herd). One SQL statement records the failed attempt and
 decides: `PermanentError` → **FAILED**; attempts exhausted → **DEAD**;
 otherwise → **RETRYING** at `now() + delay`.
 
-Timeouts are real: each job runs in its own process (`spawn` start method),
-which the worker terminates after `timeout_seconds`. Threads can't be killed
-safely in Python, which is the main reason for process-per-job. The cost
-(~0.2–0.5 s start-up per job) is acceptable for background work.
+Timeouts are real: jobs run in child processes, never threads, because a
+Python thread can't be killed safely and a process can. There are two modes
+(`EXECUTOR_MODE`):
+
+* **`pool` (default)**: each worker keeps one warm process per slot with the
+  libraries already loaded, and reuses it for job after job. A process is
+  **killed and replaced** on timeout or lost lease, **replaced** if it
+  crashes, and **retired** after `POOL_MAX_JOBS_PER_PROCESS` jobs (100) to
+  bound memory leaks and leftover state.
+* **`process`**: a brand-new process per job: strongest isolation, slower.
+
+Measured on the same machine (2 workers × 4 slots):
+
+| | process per job | pool |
+|---|---|---|
+| Overhead per no-op job | 777 ms | 16 ms |
+| No-op jobs / s | 9.8 | 56 |
+| Documents / s (p95 latency) | 2.9 (4.3 s) | 24.9 (0.53 s) |
+| 500 docs under chaos | 245 s | 58 s |
 
 ## 7. Idempotency and delivery semantics
 
@@ -177,7 +192,8 @@ safely in Python, which is the main reason for process-per-job. The cost
 
 | Limitation | Why it's acceptable here | What production would add |
 |---|---|---|
-| Process start-up per job (~0.3 s) | Background jobs take seconds | A pre-forked pool, with kill-and-replace for timeouts |
+| Pool processes are reused, so one job's global state could leak into the next | Recycled every 100 jobs; `EXECUTOR_MODE=process` for full isolation | Per-handler isolation settings |
+| Each document job opens its own DB connection | Cheap at this scale | A connection kept per pool process |
 | Polling dashboard (2 s) | Simple and robust | Server-sent events / WebSockets |
 | Idempotency keys kept forever | Small scale | Expire after 24 h |
 | Strict priority can starve low-priority jobs | Documented trade-off | Priority aging |
