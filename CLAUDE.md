@@ -135,4 +135,4 @@ reruns (both modes). Investigate if it recurs.
 2. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
 3. No git remote; the user hasn't asked to push anywhere.
 
-Everything else is committed (latest: e1e2e97). Ask before committing new work.
+Everything else is committed (see `git log`). Ask before committing new work.
