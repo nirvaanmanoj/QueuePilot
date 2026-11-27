@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from app.worker import executor as executor_module
 from app.worker.executor import (
     Execution,
     ExecutionOutcome,
@@ -183,3 +184,38 @@ def test_pool_processes_exit_if_the_worker_dies(tmp_path: Path) -> None:
     while time.monotonic() < deadline and any(pid_alive(p) for p in pids):
         time.sleep(0.2)
     assert not any(pid_alive(p) for p in pids), "pool processes outlived their worker"
+
+
+# --- the timeout clock starts when the job really starts ------------------------------
+
+@pytest.mark.parametrize("mode", ["process", "pool"])
+def test_slow_process_start_does_not_count_as_job_time(
+    mode: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: on a busy machine, process start-up used to eat the job's timeout."""
+    monkeypatch.setenv(executor_module.STARTUP_DELAY_ENV, "2")  # every new process starts 2 s late
+    ex = make_executor(mode, size=1)
+    try:
+        execution = ex.run("demo.echo", {}, ctx("demo.echo"))
+        time.sleep(1)
+        assert execution.poll() is None
+        assert execution.elapsed == 0.0  # still starting: the job's clock hasn't begun
+        out = finish(execution)
+        assert out.ok
+        assert execution.elapsed < 1.5  # only the handler's own run time counted
+    finally:
+        ex.close()
+
+
+@pytest.mark.parametrize("mode", ["process", "pool"])
+def test_a_process_that_never_starts_is_killed(mode: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(executor_module.STARTUP_DELAY_ENV, "30")
+    monkeypatch.setattr(executor_module, "STARTUP_LIMIT_SECONDS", 1.0)
+    ex = make_executor(mode, size=1)
+    try:
+        execution = ex.run("demo.echo", {}, ctx("demo.echo"))
+        out = finish(execution, timeout=20)
+        assert out.crashed and "did not start within" in (out.error or "")
+        assert not execution.process.is_alive()
+    finally:
+        ex.close()

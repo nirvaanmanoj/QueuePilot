@@ -26,6 +26,16 @@ Why child processes at all, instead of threads?
 Both modes return a handle with the same interface (poll / sentinel /
 elapsed / terminate / process), so the worker loop doesn't care which is used.
 
+When does a job's timeout clock start?
+  When the child reports ("started",), i.e. right before the handler runs, NOT
+  when the job was handed over. Otherwise process start-up on a busy machine
+  counts against the job: a replacement pool process still loading its
+  libraries would make the next job "time out" before it even began, which
+  then gets that process replaced too (a cascade; seen in a chaos run as 44
+  false timeouts out of 45). A process that never manages to start within
+  STARTUP_LIMIT_SECONDS is killed and the attempt reported as a crash, so a
+  stuck start-up can't hold a job forever.
+
 This module must stay light: child processes re-import it on start-up.
 """
 
@@ -39,6 +49,7 @@ import threading
 import time
 import traceback
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from typing import Any, Protocol
@@ -46,6 +57,11 @@ from typing import Any, Protocol
 # "spawn" starts a fresh interpreter: identical behaviour on Windows and Linux,
 # and no inherited database/Redis connections from the parent.
 _CTX = multiprocessing.get_context("spawn")
+
+# A job process that hasn't begun the handler after this long is considered stuck.
+STARTUP_LIMIT_SECONDS = 60.0
+# Test aid: child processes sleep this many seconds before starting (simulates load).
+STARTUP_DELAY_ENV = "QUEUEPILOT_TEST_STARTUP_DELAY"
 
 
 @dataclass(frozen=True)
@@ -83,10 +99,21 @@ def _prepare_child() -> None:
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, signal.SIG_IGN)
     _exit_if_parent_dies()
+    # Test aid: simulate a slow process start (e.g. a heavily loaded machine).
+    delay = float(os.environ.get(STARTUP_DELAY_ENV, "0") or 0)
+    if delay > 0:
+        time.sleep(delay)
 
 
-def _run_handler(job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> tuple[Any, ...]:
-    """Run one job; never raises. Returns the message to send to the worker."""
+def _run_handler(
+    job_type: str, payload: dict[str, Any], context: dict[str, Any], on_start: Callable[[], None]
+) -> tuple[Any, ...]:
+    """Run one job; never raises. Returns the message to send to the worker.
+
+    `on_start` is called right before the handler itself runs, i.e. after any
+    process start-up and imports, so the worker can start the job's timeout
+    clock at that moment rather than when it handed the job over.
+    """
     try:
         from app.handlers import JobContext, PermanentError, get_handler
 
@@ -94,6 +121,7 @@ def _run_handler(job_type: str, payload: dict[str, Any], context: dict[str, Any]
         if fn is None:
             return ("error", f"no handler registered for job type {job_type!r}", True)
         try:
+            on_start()
             result = fn(payload, JobContext(**context))
             if result is None:
                 result = {}
@@ -112,7 +140,7 @@ def _child_main(job_type: str, payload: dict[str, Any], context: dict[str, Any],
     """Process mode: run exactly one job, report, exit."""
     _prepare_child()
     try:
-        conn.send(_run_handler(job_type, payload, context))
+        conn.send(_run_handler(job_type, payload, context, lambda: conn.send(("started",))))
     finally:
         conn.close()
 
@@ -133,7 +161,7 @@ def _pool_child_main(conn: Connection) -> None:
         if message[0] == "stop":
             return
         _, job_type, payload, context = message
-        conn.send(_run_handler(job_type, payload, context))
+        conn.send(_run_handler(job_type, payload, context, lambda: conn.send(("started",))))
 
 
 # --- helpers used by the worker (parent) side ----------------------------------------
@@ -150,6 +178,28 @@ def _pipe_state(conn: Connection) -> bool | None:
         return None
 
 
+def _read_result(conn: Connection, on_started: Callable[[], None]) -> tuple[str, tuple[Any, ...] | None]:
+    """Drain the pipe without blocking.
+
+    Returns ("result", message), ("pending", None) or ("closed", None).
+    A ("started",) message is consumed here and reported via `on_started`.
+    """
+    while True:
+        state = _pipe_state(conn)
+        if state is None:
+            return "closed", None
+        if not state:
+            return "pending", None
+        try:
+            message = conn.recv()
+        except (EOFError, OSError):
+            return "closed", None
+        if message[0] == "started":
+            on_started()
+            continue
+        return "result", message
+
+
 def _to_outcome(message: tuple[Any, ...]) -> ExecutionOutcome:
     if message[0] == "ok":
         return ExecutionOutcome(ok=True, result=message[1])
@@ -161,6 +211,13 @@ def _crash_outcome(process: Any) -> ExecutionOutcome:
     return ExecutionOutcome(
         ok=False, crashed=True,
         error=f"job process exited unexpectedly (exit code {process.exitcode})",
+    )
+
+
+def _startup_failed_outcome() -> ExecutionOutcome:
+    return ExecutionOutcome(
+        ok=False, crashed=True,
+        error=f"job process did not start within {STARTUP_LIMIT_SECONDS:.0f}s (killed)",
     )
 
 
@@ -187,9 +244,39 @@ class Execution(Protocol):
     def terminate(self) -> None: ...
 
 
+class _StartClock:
+    """Timing shared by both handle types.
+
+    `elapsed` is the time since the handler really started (0 until then);
+    that is what the worker compares against the job's timeout.
+    """
+
+    def _start_clock(self) -> None:
+        self.dispatched_monotonic = time.monotonic()
+        self.started_monotonic: float | None = None
+
+    def _mark_started(self) -> None:
+        if self.started_monotonic is None:
+            self.started_monotonic = time.monotonic()
+
+    @property
+    def started(self) -> bool:
+        return self.started_monotonic is not None
+
+    @property
+    def elapsed(self) -> float:
+        if self.started_monotonic is None:
+            return 0.0
+        return time.monotonic() - self.started_monotonic
+
+    def _start_overdue(self) -> bool:
+        return (self.started_monotonic is None
+                and time.monotonic() - self.dispatched_monotonic > STARTUP_LIMIT_SECONDS)
+
+
 # --- process mode ----------------------------------------------------------------------
 
-class JobExecution:
+class JobExecution(_StartClock):
     """Handle to a job running in its own, single-use child process."""
 
     def __init__(self, job_type: str, payload: dict[str, Any], context: dict[str, Any]) -> None:
@@ -201,7 +288,7 @@ class JobExecution:
             daemon=True,  # never outlive the worker
             name=f"job-{context.get('job_id', '?')}",
         )
-        self.started_monotonic = time.monotonic()
+        self._start_clock()
         self.process.start()
         writer.close()  # parent keeps only the read end
 
@@ -210,27 +297,23 @@ class JobExecution:
         """Becomes ready when the process exits (for multiprocessing.connection.wait)."""
         return self.process.sentinel
 
-    @property
-    def elapsed(self) -> float:
-        return time.monotonic() - self.started_monotonic
-
     def poll(self) -> ExecutionOutcome | None:
         """Non-blocking: the outcome if the job has finished, else None."""
-        state = _pipe_state(self._reader)
-        if state:
-            try:
-                message = self._reader.recv()
-            except (EOFError, OSError):  # closed without a complete message
-                return _crash_outcome(self.process)
+        status, message = _read_result(self._reader, self._mark_started)
+        if status == "result":
+            assert message is not None
             self.process.join(timeout=5)
             return _to_outcome(message)
-        if state is None:
-            return _crash_outcome(self.process)
-        if not self.process.is_alive():
+        if status == "closed" or not self.process.is_alive():
             # It may have sent its result just before exiting; check once more.
-            if _pipe_state(self._reader):
-                return self.poll()
+            status, message = _read_result(self._reader, self._mark_started)
+            if status == "result":
+                assert message is not None
+                return _to_outcome(message)
             return _crash_outcome(self.process)
+        if self._start_overdue():
+            _stop_process(self.process)
+            return _startup_failed_outcome()
         return None
 
     def terminate(self) -> None:
@@ -281,7 +364,7 @@ class _PoolMember:
             pass
 
 
-class PooledExecution:
+class PooledExecution(_StartClock):
     """Handle to a job running inside a pool process."""
 
     def __init__(self, pool: ProcessPool, member: _PoolMember,
@@ -290,7 +373,7 @@ class PooledExecution:
         self._member = member
         self._finished = False
         self.process = member.process
-        self.started_monotonic = time.monotonic()
+        self._start_clock()
         try:
             member.conn.send(("run", job_type, payload, context))
         except OSError:
@@ -298,30 +381,30 @@ class PooledExecution:
 
     @property
     def sentinel(self) -> Connection:
-        """Becomes ready when the result arrives or the process dies."""
+        """Becomes ready when a message arrives or the process dies."""
         return self._member.conn
-
-    @property
-    def elapsed(self) -> float:
-        return time.monotonic() - self.started_monotonic
 
     def poll(self) -> ExecutionOutcome | None:
         if self._finished:
             return None
         conn = self._member.conn
-        state = _pipe_state(conn)
-        if state:
-            try:
-                message = conn.recv()
-            except (EOFError, OSError):
-                return self._crashed()
+        status, message = _read_result(conn, self._mark_started)
+        if status == "result":
+            assert message is not None
             self._member.jobs_run += 1
             self._finish(reusable=True)
             return _to_outcome(message)
-        if state is None or not self.process.is_alive():
-            if state is False and _pipe_state(conn):  # sent its result just before dying
-                return self.poll()
+        if status == "closed" or not self.process.is_alive():
+            status, message = _read_result(conn, self._mark_started)  # sent just before dying?
+            if status == "result":
+                assert message is not None
+                self._finish(reusable=False)  # it's gone; the pool replaces it
+                return _to_outcome(message)
             return self._crashed()
+        if self._start_overdue():
+            self._member.kill()
+            self._finish(reusable=False)
+            return _startup_failed_outcome()
         return None
 
     def terminate(self) -> None:

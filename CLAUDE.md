@@ -12,7 +12,7 @@ A reliable background-job platform the user built to learn from and explain in
 technical interviews: FastAPI + PostgreSQL (source of truth) + Redis (wake-up
 hints and heartbeats only) + worker processes + dispatcher + React dashboard +
 Prometheus. All 10 planned phases are **done**, plus a worker process pool
-(2026-11-27). 246 backend and 34 frontend tests pass.
+(2026-11-27). 252 backend and 34 frontend tests pass.
 
 ## Working with this user
 
@@ -118,6 +118,10 @@ scripts/                        queuepilot.ps1, services.ps1, check-all.ps1, run
 | no-op jobs / s | 9.8 | 56 |
 | documents / s (p95) | 2.9 (4.3 s) | 24.9 (0.53 s) |
 | 500-doc chaos run | 245 s | 58 s, all checks passed |
+
+Job timeouts are measured from the child's ("started",) message, not hand-over
+(fixed 2026-11-27: start-up delays had caused 44/45 false timeouts in a chaos
+run). Test aid: env `QUEUEPILOT_TEST_STARTUP_DELAY` makes child processes start late.
 
 Known flake: `test_all_workers_killed_mid_run_then_restarted` failed once in
 process mode under heavy load on 2026-11-27 and couldn't be reproduced in 8

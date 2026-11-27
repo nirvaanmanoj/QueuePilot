@@ -99,6 +99,11 @@ Pick a real one:
   numbers blocked each other's wake-ups; found by an experiment, fixed by
   namespacing keys per environment. The system kept working meanwhile because
   Redis is only a hint, which shows why that design choice matters.
+* *False timeouts in the worker pool*: 44 of 45 timeouts in a chaos run were
+  false. The timeout clock started at hand-over, so a replacement process
+  still starting up on a loaded machine ate the job's time, which caused a
+  cascade of replacements. Fixed by starting the clock when the child reports
+  "started"; proven by a regression test that fails without the fix.
 * *Simulator orphan*: the chaos thread could start a replacement worker after
   shutdown had snapshotted the worker list; fixed with a lock and a stopping flag.
 

@@ -210,6 +210,17 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
 
 ---
 
+5. **False timeouts from the worker pool.** A chaos run showed 45 timeouts
+   where only ~1 document was meant to hang. Re-computing each document's
+   planned fault proved **44 of 45 were false**. Cause: a job's timeout clock
+   started when it was handed to a pool process, so a *replacement* process
+   still loading its libraries on a busy laptop used up the job's 5 s, timed
+   out, got replaced, and the next job hit the same thing (a cascade). Fix:
+   the clock starts only when the process reports it has actually begun the
+   job, plus a 60 s limit for processes that never start. A regression test
+   **fails without the fix and passes with it**; the same chaos run then had
+   1 timeout (the genuine one).
+
 ### Performance story (measure → fix → measure)
 
 * **Measured:** a job that does nothing took 777 ms; >90% of every job was

@@ -295,3 +295,20 @@ def test_concurrent_reapers_recover_each_job_once(engine: Engine, settings: Sett
     with engine.connect() as conn:
         assert conn.execute(text(
             "SELECT count(*) FROM job_attempts WHERE outcome = 'LEASE_EXPIRED'")).scalar_one() == 200
+
+
+@pytest.mark.parametrize("mode", ["pool", "process"])
+def test_slow_process_start_does_not_cause_false_timeouts(
+    engine: Engine, settings: Settings, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    """Regression for the chaos-run finding (44 of 45 timeouts were false):
+    a job whose process takes 3 s to start must not time out with a 1 s timeout."""
+    from app.worker import executor as executor_module
+
+    monkeypatch.setenv(executor_module.STARTUP_DELAY_ENV, "3")
+    ids = insert_jobs(engine, 3, job_type="demo.echo", timeout_seconds=1)
+    with running_dispatcher(settings, **FAST), \
+            running_worker(settings, **FAST, executor_mode=mode, concurrency=3):
+        assert wait_until(lambda: all(status_of(engine, i) == "COMPLETED" for i in ids), timeout=60)
+    for job_id in ids:
+        assert [a.outcome for a in attempts_of(engine, job_id)] == ["SUCCEEDED"]

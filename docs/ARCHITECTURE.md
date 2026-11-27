@@ -155,6 +155,11 @@ Python thread can't be killed safely and a process can. There are two modes
   bound memory leaks and leftover state.
 * **`process`**: a brand-new process per job: strongest isolation, slower.
 
+A job's **timeout clock starts when its process reports it has begun the
+handler**, not when the job was handed over, so process start-up on a busy
+machine never counts against the job. A process that hasn't started within
+60 s is killed and the attempt retried.
+
 Measured on the same machine (2 workers × 4 slots):
 
 | | process per job | pool |
