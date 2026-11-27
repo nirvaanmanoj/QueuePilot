@@ -1,0 +1,701 @@
+time,test,server,domain,round,ms,status
+14:18:35,warm,Cloudflare,google.com,1,18.527,NOERROR
+14:18:35,warm,Campus (default),google.com,1,3.917,NOERROR
+14:18:35,warm,Google,google.com,1,10.569,NOERROR
+14:18:35,warm,Quad9,google.com,1,24.863,NOERROR
+14:18:35,warm,OpenDNS,google.com,1,41.423,NOERROR
+14:18:35,warm,Quad9,youtube.com,1,22.904,NOERROR
+14:18:35,warm,Cloudflare,youtube.com,1,22.236,NOERROR
+14:18:35,warm,Campus (default),youtube.com,1,4.063,NOERROR
+14:18:35,warm,Google,youtube.com,1,32.722,NOERROR
+14:18:35,warm,OpenDNS,youtube.com,1,21.173,NOERROR
+14:18:36,warm,Campus (default),wikipedia.org,1,3.761,NOERROR
+14:18:36,warm,Quad9,wikipedia.org,1,19.092,NOERROR
+14:18:36,warm,Google,wikipedia.org,1,30.314,NOERROR
+14:18:36,warm,OpenDNS,wikipedia.org,1,79.199,NOERROR
+14:18:36,warm,Cloudflare,wikipedia.org,1,18.982,NOERROR
+14:18:36,warm,Google,amazon.com,1,10.199,NOERROR
+14:18:36,warm,OpenDNS,amazon.com,1,18.799,NOERROR
+14:18:36,warm,Cloudflare,amazon.com,1,17.778,NOERROR
+14:18:36,warm,Quad9,amazon.com,1,25.839,NOERROR
+14:18:36,warm,Campus (default),amazon.com,1,5.886,NOERROR
+14:18:36,warm,OpenDNS,github.com,1,82.222,NOERROR
+14:18:36,warm,Campus (default),github.com,1,3.483,NOERROR
+14:18:36,warm,Cloudflare,github.com,1,20.371,NOERROR
+14:18:37,warm,Google,github.com,1,36.309,NOERROR
+14:18:37,warm,Quad9,github.com,1,20.560,NOERROR
+14:18:37,warm,OpenDNS,microsoft.com,1,19.615,NOERROR
+14:18:37,warm,Cloudflare,microsoft.com,1,19.048,NOERROR
+14:18:37,warm,Google,microsoft.com,1,11.956,NOERROR
+14:18:37,warm,Quad9,microsoft.com,1,19.896,NOERROR
+14:18:37,warm,Campus (default),microsoft.com,1,27.331,NOERROR
+14:18:37,warm,Cloudflare,netflix.com,1,21.071,NOERROR
+14:18:37,warm,Quad9,netflix.com,1,20.732,NOERROR
+14:18:37,warm,OpenDNS,netflix.com,1,18.072,NOERROR
+14:18:37,warm,Google,netflix.com,1,10.310,NOERROR
+14:18:37,warm,Campus (default),netflix.com,1,5.730,NOERROR
+14:18:37,warm,Google,linkedin.com,1,33.947,NOERROR
+14:18:37,warm,Quad9,linkedin.com,1,21.803,NOERROR
+14:18:38,warm,OpenDNS,linkedin.com,1,80.936,NOERROR
+14:18:38,warm,Cloudflare,linkedin.com,1,22.225,NOERROR
+14:18:38,warm,Campus (default),linkedin.com,1,4.413,NOERROR
+14:18:38,warm,Quad9,apple.com,1,19.189,NOERROR
+14:18:38,warm,OpenDNS,apple.com,1,18.291,NOERROR
+14:18:38,warm,Campus (default),apple.com,1,4.049,NOERROR
+14:18:38,warm,Cloudflare,apple.com,1,18.679,NOERROR
+14:18:38,warm,Google,apple.com,1,9.544,NOERROR
+14:18:38,warm,Google,bbc.com,1,9.707,NOERROR
+14:18:38,warm,Cloudflare,bbc.com,1,23.267,NOERROR
+14:18:38,warm,Quad9,bbc.com,1,22.144,NOERROR
+14:18:38,warm,OpenDNS,bbc.com,1,80.628,NOERROR
+14:18:38,warm,Campus (default),bbc.com,1,4.633,NOERROR
+14:18:39,warm,Campus (default),google.com,2,5.046,NOERROR
+14:18:39,warm,OpenDNS,google.com,2,21.937,NOERROR
+14:18:39,warm,Quad9,google.com,2,26.453,NOERROR
+14:18:39,warm,Cloudflare,google.com,2,18.537,NOERROR
+14:18:39,warm,Google,google.com,2,26.707,NOERROR
+14:18:39,warm,Quad9,youtube.com,2,21.093,NOERROR
+14:18:39,warm,Google,youtube.com,2,36.672,NOERROR
+14:18:39,warm,OpenDNS,youtube.com,2,48.193,NOERROR
+14:18:39,warm,Cloudflare,youtube.com,2,19.462,NOERROR
+14:18:39,warm,Campus (default),youtube.com,2,4.352,NOERROR
+14:18:39,warm,Quad9,wikipedia.org,2,21.030,NOERROR
+14:18:39,warm,Cloudflare,wikipedia.org,2,20.365,NOERROR
+14:18:39,warm,OpenDNS,wikipedia.org,2,74.648,NOERROR
+14:18:40,warm,Google,wikipedia.org,2,93.646,NOERROR
+14:18:40,warm,Campus (default),wikipedia.org,2,4.050,NOERROR
+14:18:40,warm,Campus (default),amazon.com,2,7.038,NOERROR
+14:18:40,warm,OpenDNS,amazon.com,2,18.682,NOERROR
+14:18:40,warm,Quad9,amazon.com,2,20.403,NOERROR
+14:18:40,warm,Google,amazon.com,2,9.079,NOERROR
+14:18:40,warm,Cloudflare,amazon.com,2,18.241,NOERROR
+14:18:40,warm,Google,github.com,2,33.475,NOERROR
+14:18:40,warm,OpenDNS,github.com,2,19.878,NOERROR
+14:18:40,warm,Cloudflare,github.com,2,21.632,NOERROR
+14:18:40,warm,Quad9,github.com,2,21.622,NOERROR
+14:18:40,warm,Campus (default),github.com,2,5.979,NOERROR
+14:18:40,warm,Google,microsoft.com,2,9.981,NOERROR
+14:18:40,warm,Cloudflare,microsoft.com,2,20.092,NOERROR
+14:18:41,warm,Campus (default),microsoft.com,2,5.081,NOERROR
+14:18:41,warm,Quad9,microsoft.com,2,22.433,NOERROR
+14:18:41,warm,OpenDNS,microsoft.com,2,18.445,NOERROR
+14:18:41,warm,Campus (default),netflix.com,2,11.791,NOERROR
+14:18:41,warm,Google,netflix.com,2,9.437,NOERROR
+14:18:41,warm,Cloudflare,netflix.com,2,23.650,NOERROR
+14:18:41,warm,Quad9,netflix.com,2,19.713,NOERROR
+14:18:41,warm,OpenDNS,netflix.com,2,19.678,NOERROR
+14:18:41,warm,Cloudflare,linkedin.com,2,19.043,NOERROR
+14:18:41,warm,Google,linkedin.com,2,30.269,NOERROR
+14:18:41,warm,OpenDNS,linkedin.com,2,76.622,NOERROR
+14:18:41,warm,Quad9,linkedin.com,2,24.869,NOERROR
+14:18:41,warm,Campus (default),linkedin.com,2,4.159,NOERROR
+14:18:41,warm,Cloudflare,apple.com,2,20.261,NOERROR
+14:18:42,warm,Campus (default),apple.com,2,4.248,NOERROR
+14:18:42,warm,Google,apple.com,2,10.115,NOERROR
+14:18:42,warm,Quad9,apple.com,2,21.836,NOERROR
+14:18:42,warm,OpenDNS,apple.com,2,19.902,NOERROR
+14:18:42,warm,OpenDNS,bbc.com,2,19.907,NOERROR
+14:18:42,warm,Quad9,bbc.com,2,21.716,NOERROR
+14:18:42,warm,Campus (default),bbc.com,2,4.531,NOERROR
+14:18:42,warm,Cloudflare,bbc.com,2,19.558,NOERROR
+14:18:42,warm,Google,bbc.com,2,26.029,NOERROR
+14:18:42,warm,OpenDNS,google.com,3,40.239,NOERROR
+14:18:42,warm,Campus (default),google.com,3,4.004,NOERROR
+14:18:42,warm,Quad9,google.com,3,20.541,NOERROR
+14:18:42,warm,Cloudflare,google.com,3,19.215,NOERROR
+14:18:42,warm,Google,google.com,3,13.994,NOERROR
+14:18:43,warm,Campus (default),youtube.com,3,16.680,NOERROR
+14:18:43,warm,Quad9,youtube.com,3,31.747,NOERROR
+14:18:43,warm,Google,youtube.com,3,37.614,NOERROR
+14:18:43,warm,Cloudflare,youtube.com,3,18.424,NOERROR
+14:18:43,warm,OpenDNS,youtube.com,3,78.481,NOERROR
+14:18:43,warm,Campus (default),wikipedia.org,3,3.690,NOERROR
+14:18:43,warm,Cloudflare,wikipedia.org,3,27.641,NOERROR
+14:18:43,warm,OpenDNS,wikipedia.org,3,17.665,NOERROR
+14:18:43,warm,Quad9,wikipedia.org,3,32.157,NOERROR
+14:18:43,warm,Google,wikipedia.org,3,27.567,NOERROR
+14:18:43,warm,Campus (default),amazon.com,3,8.530,NOERROR
+14:18:43,warm,Quad9,amazon.com,3,22.216,NOERROR
+14:18:43,warm,Google,amazon.com,3,9.824,NOERROR
+14:18:44,warm,OpenDNS,amazon.com,3,26.994,NOERROR
+14:18:44,warm,Cloudflare,amazon.com,3,20.331,NOERROR
+14:18:44,warm,Google,github.com,3,33.105,NOERROR
+14:18:44,warm,OpenDNS,github.com,3,80.727,NOERROR
+14:18:44,warm,Quad9,github.com,3,19.839,NOERROR
+14:18:44,warm,Campus (default),github.com,3,4.724,NOERROR
+14:18:44,warm,Cloudflare,github.com,3,23.143,NOERROR
+14:18:44,warm,Campus (default),microsoft.com,3,4.307,NOERROR
+14:18:44,warm,OpenDNS,microsoft.com,3,18.826,NOERROR
+14:18:44,warm,Google,microsoft.com,3,12.043,NOERROR
+14:18:44,warm,Cloudflare,microsoft.com,3,18.823,NOERROR
+14:18:44,warm,Quad9,microsoft.com,3,22.528,NOERROR
+14:18:44,warm,Quad9,netflix.com,3,21.221,NOERROR
+14:18:44,warm,Google,netflix.com,3,10.936,NOERROR
+14:18:45,warm,Campus (default),netflix.com,3,24.832,NOERROR
+14:18:45,warm,OpenDNS,netflix.com,3,17.653,NOERROR
+14:18:45,warm,Cloudflare,netflix.com,3,19.719,NOERROR
+14:18:45,warm,Google,linkedin.com,3,30.981,NOERROR
+14:18:45,warm,OpenDNS,linkedin.com,3,18.323,NOERROR
+14:18:45,warm,Quad9,linkedin.com,3,20.293,NOERROR
+14:18:45,warm,Cloudflare,linkedin.com,3,20.282,NOERROR
+14:18:45,warm,Campus (default),linkedin.com,3,17.528,NOERROR
+14:18:45,warm,Google,apple.com,3,10.086,NOERROR
+14:18:45,warm,Campus (default),apple.com,3,5.120,NOERROR
+14:18:45,warm,Cloudflare,apple.com,3,18.374,NOERROR
+14:18:45,warm,Quad9,apple.com,3,21.254,NOERROR
+14:18:45,warm,OpenDNS,apple.com,3,18.576,NOERROR
+14:18:45,warm,Google,bbc.com,3,10.693,NOERROR
+14:18:46,warm,Cloudflare,bbc.com,3,23.298,NOERROR
+14:18:46,warm,OpenDNS,bbc.com,3,20.053,NOERROR
+14:18:46,warm,Campus (default),bbc.com,3,4.257,NOERROR
+14:18:46,warm,Quad9,bbc.com,3,19.339,NOERROR
+14:18:46,warm,Cloudflare,google.com,4,20.234,NOERROR
+14:18:46,warm,Campus (default),google.com,4,51.042,NOERROR
+14:18:46,warm,OpenDNS,google.com,4,21.341,NOERROR
+14:18:46,warm,Quad9,google.com,4,19.006,NOERROR
+14:18:46,warm,Google,google.com,4,30.937,NOERROR
+14:18:46,warm,Google,youtube.com,4,31.737,NOERROR
+14:18:46,warm,Quad9,youtube.com,4,20.740,NOERROR
+14:18:46,warm,OpenDNS,youtube.com,4,21.803,NOERROR
+14:18:46,warm,Cloudflare,youtube.com,4,28.268,NOERROR
+14:18:46,warm,Campus (default),youtube.com,4,8.551,NOERROR
+14:18:47,warm,Cloudflare,wikipedia.org,4,20.175,NOERROR
+14:18:47,warm,OpenDNS,wikipedia.org,4,77.266,NOERROR
+14:18:47,warm,Google,wikipedia.org,4,9.262,NOERROR
+14:18:47,warm,Campus (default),wikipedia.org,4,4.322,NOERROR
+14:18:47,warm,Quad9,wikipedia.org,4,20.415,NOERROR
+14:18:47,warm,Google,amazon.com,4,10.050,NOERROR
+14:18:47,warm,OpenDNS,amazon.com,4,18.388,NOERROR
+14:18:47,warm,Campus (default),amazon.com,4,4.285,NOERROR
+14:18:47,warm,Quad9,amazon.com,4,19.963,NOERROR
+14:18:47,warm,Cloudflare,amazon.com,4,20.363,NOERROR
+14:18:47,warm,Google,github.com,4,34.253,NOERROR
+14:18:47,warm,Campus (default),github.com,4,4.133,NOERROR
+14:18:47,warm,Cloudflare,github.com,4,21.380,NOERROR
+14:18:47,warm,OpenDNS,github.com,4,19.317,NOERROR
+14:18:48,warm,Quad9,github.com,4,19.994,NOERROR
+14:18:48,warm,Google,microsoft.com,4,10.688,NOERROR
+14:18:48,warm,Quad9,microsoft.com,4,22.386,NOERROR
+14:18:48,warm,Cloudflare,microsoft.com,4,19.817,NOERROR
+14:18:48,warm,Campus (default),microsoft.com,4,4.157,NOERROR
+14:18:48,warm,OpenDNS,microsoft.com,4,19.759,NOERROR
+14:18:48,warm,Google,netflix.com,4,8.537,NOERROR
+14:18:48,warm,Cloudflare,netflix.com,4,23.841,NOERROR
+14:18:48,warm,Campus (default),netflix.com,4,4.421,NOERROR
+14:18:48,warm,Quad9,netflix.com,4,21.678,NOERROR
+14:18:48,warm,OpenDNS,netflix.com,4,19.800,NOERROR
+14:18:48,warm,Cloudflare,linkedin.com,4,19.454,NOERROR
+14:18:48,warm,Google,linkedin.com,4,28.300,NOERROR
+14:18:48,warm,Campus (default),linkedin.com,4,6.564,NOERROR
+14:18:48,warm,OpenDNS,linkedin.com,4,18.212,NOERROR
+14:18:49,warm,Quad9,linkedin.com,4,19.345,NOERROR
+14:18:49,warm,Quad9,apple.com,4,24.088,NOERROR
+14:18:49,warm,OpenDNS,apple.com,4,17.644,NOERROR
+14:18:49,warm,Cloudflare,apple.com,4,19.248,NOERROR
+14:18:49,warm,Google,apple.com,4,11.296,NOERROR
+14:18:49,warm,Campus (default),apple.com,4,9.850,NOERROR
+14:18:49,warm,OpenDNS,bbc.com,4,17.817,NOERROR
+14:18:49,warm,Google,bbc.com,4,31.527,NOERROR
+14:18:49,warm,Campus (default),bbc.com,4,7.364,NOERROR
+14:18:49,warm,Quad9,bbc.com,4,19.212,NOERROR
+14:18:49,warm,Cloudflare,bbc.com,4,25.607,NOERROR
+14:18:49,warm,Cloudflare,google.com,5,18.272,NOERROR
+14:18:49,warm,OpenDNS,google.com,5,20.678,NOERROR
+14:18:49,warm,Quad9,google.com,5,20.766,NOERROR
+14:18:50,warm,Campus (default),google.com,5,5.094,NOERROR
+14:18:50,warm,Google,google.com,5,13.742,NOERROR
+14:18:50,warm,Quad9,youtube.com,5,25.766,NOERROR
+14:18:50,warm,Cloudflare,youtube.com,5,20.623,NOERROR
+14:18:50,warm,Google,youtube.com,5,26.019,NOERROR
+14:18:50,warm,OpenDNS,youtube.com,5,20.785,NOERROR
+14:18:50,warm,Campus (default),youtube.com,5,6.624,NOERROR
+14:18:50,warm,OpenDNS,wikipedia.org,5,17.963,NOERROR
+14:18:50,warm,Google,wikipedia.org,5,27.073,NOERROR
+14:18:50,warm,Campus (default),wikipedia.org,5,4.371,NOERROR
+14:18:50,warm,Cloudflare,wikipedia.org,5,23.025,NOERROR
+14:18:50,warm,Quad9,wikipedia.org,5,20.511,NOERROR
+14:18:50,warm,Google,amazon.com,5,9.800,NOERROR
+14:18:50,warm,Cloudflare,amazon.com,5,20.422,NOERROR
+14:18:50,warm,Quad9,amazon.com,5,19.001,NOERROR
+14:18:51,warm,OpenDNS,amazon.com,5,24.459,NOERROR
+14:18:51,warm,Campus (default),amazon.com,5,4.278,NOERROR
+14:18:51,warm,Cloudflare,github.com,5,19.845,NOERROR
+14:18:51,warm,OpenDNS,github.com,5,18.247,NOERROR
+14:18:51,warm,Campus (default),github.com,5,5.178,NOERROR
+14:18:51,warm,Quad9,github.com,5,18.792,NOERROR
+14:18:51,warm,Google,github.com,5,31.356,NOERROR
+14:18:51,warm,Quad9,microsoft.com,5,18.386,NOERROR
+14:18:51,warm,Campus (default),microsoft.com,5,4.888,NOERROR
+14:18:51,warm,OpenDNS,microsoft.com,5,18.704,NOERROR
+14:18:51,warm,Google,microsoft.com,5,9.521,NOERROR
+14:18:51,warm,Cloudflare,microsoft.com,5,18.116,NOERROR
+14:18:51,warm,Campus (default),netflix.com,5,3.270,NOERROR
+14:18:51,warm,OpenDNS,netflix.com,5,18.024,NOERROR
+14:18:51,warm,Quad9,netflix.com,5,20.299,NOERROR
+14:18:52,warm,Cloudflare,netflix.com,5,18.220,NOERROR
+14:18:52,warm,Google,netflix.com,5,8.878,NOERROR
+14:18:52,warm,Campus (default),linkedin.com,5,5.397,NOERROR
+14:18:52,warm,Cloudflare,linkedin.com,5,20.888,NOERROR
+14:18:52,warm,OpenDNS,linkedin.com,5,22.519,NOERROR
+14:18:52,warm,Quad9,linkedin.com,5,19.812,NOERROR
+14:18:52,warm,Google,linkedin.com,5,28.731,NOERROR
+14:18:52,warm,Campus (default),apple.com,5,3.847,NOERROR
+14:18:52,warm,Google,apple.com,5,8.668,NOERROR
+14:18:52,warm,Quad9,apple.com,5,19.075,NOERROR
+14:18:52,warm,Cloudflare,apple.com,5,18.185,NOERROR
+14:18:52,warm,OpenDNS,apple.com,5,17.374,NOERROR
+14:18:52,warm,Quad9,bbc.com,5,20.991,NOERROR
+14:18:52,warm,Google,bbc.com,5,27.106,NOERROR
+14:18:52,warm,OpenDNS,bbc.com,5,17.181,NOERROR
+14:18:53,warm,Campus (default),bbc.com,5,3.868,NOERROR
+14:18:53,warm,Cloudflare,bbc.com,5,19.359,NOERROR
+14:18:53,warm,Google,google.com,6,10.486,NOERROR
+14:18:53,warm,Quad9,google.com,6,19.190,NOERROR
+14:18:53,warm,OpenDNS,google.com,6,21.974,NOERROR
+14:18:53,warm,Campus (default),google.com,6,3.855,NOERROR
+14:18:53,warm,Cloudflare,google.com,6,20.232,NOERROR
+14:18:53,warm,Cloudflare,youtube.com,6,18.423,NOERROR
+14:18:53,warm,OpenDNS,youtube.com,6,77.383,NOERROR
+14:18:53,warm,Campus (default),youtube.com,6,5.087,NOERROR
+14:18:53,warm,Google,youtube.com,6,31.079,NOERROR
+14:18:53,warm,Quad9,youtube.com,6,21.376,NOERROR
+14:18:53,warm,Google,wikipedia.org,6,31.292,NOERROR
+14:18:54,warm,Quad9,wikipedia.org,6,25.039,NOERROR
+14:18:54,warm,OpenDNS,wikipedia.org,6,24.993,NOERROR
+14:18:54,warm,Cloudflare,wikipedia.org,6,19.434,NOERROR
+14:18:54,warm,Campus (default),wikipedia.org,6,4.585,NOERROR
+14:18:54,warm,Cloudflare,amazon.com,6,17.659,NOERROR
+14:18:54,warm,Campus (default),amazon.com,6,6.104,NOERROR
+14:18:54,warm,OpenDNS,amazon.com,6,18.532,NOERROR
+14:18:54,warm,Google,amazon.com,6,10.106,NOERROR
+14:18:54,warm,Quad9,amazon.com,6,19.865,NOERROR
+14:18:54,warm,Google,github.com,6,30.984,NOERROR
+14:18:54,warm,Quad9,github.com,6,19.036,NOERROR
+14:18:54,warm,OpenDNS,github.com,6,21.251,NOERROR
+14:18:54,warm,Cloudflare,github.com,6,17.891,NOERROR
+14:18:54,warm,Campus (default),github.com,6,3.475,NOERROR
+14:18:54,warm,Quad9,microsoft.com,6,19.448,NOERROR
+14:18:55,warm,OpenDNS,microsoft.com,6,17.520,NOERROR
+14:18:55,warm,Google,microsoft.com,6,26.840,NOERROR
+14:18:55,warm,Campus (default),microsoft.com,6,5.349,NOERROR
+14:18:55,warm,Cloudflare,microsoft.com,6,21.168,NOERROR
+14:18:55,warm,OpenDNS,netflix.com,6,18.121,NOERROR
+14:18:55,warm,Google,netflix.com,6,9.645,NOERROR
+14:18:55,warm,Quad9,netflix.com,6,20.569,NOERROR
+14:18:55,warm,Campus (default),netflix.com,6,6.042,NOERROR
+14:18:55,warm,Cloudflare,netflix.com,6,20.853,NOERROR
+14:18:55,warm,Cloudflare,linkedin.com,6,20.825,NOERROR
+14:18:55,warm,Google,linkedin.com,6,29.850,NOERROR
+14:18:55,warm,Campus (default),linkedin.com,6,5.130,NOERROR
+14:18:55,warm,OpenDNS,linkedin.com,6,26.798,NOERROR
+14:18:55,warm,Quad9,linkedin.com,6,19.184,NOERROR
+14:18:55,warm,Google,apple.com,6,10.905,NOERROR
+14:18:56,warm,OpenDNS,apple.com,6,21.864,NOERROR
+14:18:56,warm,Campus (default),apple.com,6,6.948,NOERROR
+14:18:56,warm,Quad9,apple.com,6,20.307,NOERROR
+14:18:56,warm,Cloudflare,apple.com,6,18.859,NOERROR
+14:18:56,warm,Cloudflare,bbc.com,6,19.062,NOERROR
+14:18:56,warm,Quad9,bbc.com,6,19.547,NOERROR
+14:18:56,warm,Campus (default),bbc.com,6,3.615,NOERROR
+14:18:56,warm,OpenDNS,bbc.com,6,18.837,NOERROR
+14:18:56,warm,Google,bbc.com,6,9.219,NOERROR
+14:18:56,warm,OpenDNS,google.com,7,43.373,NOERROR
+14:18:56,warm,Quad9,google.com,7,22.259,NOERROR
+14:18:56,warm,Campus (default),google.com,7,4.223,NOERROR
+14:18:56,warm,Google,google.com,7,9.838,NOERROR
+14:18:56,warm,Cloudflare,google.com,7,23.253,NOERROR
+14:18:56,warm,OpenDNS,youtube.com,7,17.709,NOERROR
+14:18:57,warm,Quad9,youtube.com,7,19.323,NOERROR
+14:18:57,warm,Cloudflare,youtube.com,7,19.838,NOERROR
+14:18:57,warm,Google,youtube.com,7,31.160,NOERROR
+14:18:57,warm,Campus (default),youtube.com,7,4.021,NOERROR
+14:18:57,warm,Campus (default),wikipedia.org,7,7.593,NOERROR
+14:18:57,warm,Cloudflare,wikipedia.org,7,19.296,NOERROR
+14:18:57,warm,OpenDNS,wikipedia.org,7,23.651,NOERROR
+14:18:57,warm,Google,wikipedia.org,7,30.469,NOERROR
+14:18:57,warm,Quad9,wikipedia.org,7,25.432,NOERROR
+14:18:57,warm,Quad9,amazon.com,7,20.306,NOERROR
+14:18:57,warm,Campus (default),amazon.com,7,3.856,NOERROR
+14:18:57,warm,OpenDNS,amazon.com,7,20.159,NOERROR
+14:18:57,warm,Google,amazon.com,7,9.205,NOERROR
+14:18:57,warm,Cloudflare,amazon.com,7,19.179,NOERROR
+14:18:58,warm,Campus (default),github.com,7,7.878,NOERROR
+14:18:58,warm,Cloudflare,github.com,7,20.465,NOERROR
+14:18:58,warm,OpenDNS,github.com,7,84.251,NOERROR
+14:18:58,warm,Google,github.com,7,30.988,NOERROR
+14:18:58,warm,Quad9,github.com,7,19.529,NOERROR
+14:18:58,warm,OpenDNS,microsoft.com,7,18.044,NOERROR
+14:18:58,warm,Campus (default),microsoft.com,7,5.383,NOERROR
+14:18:58,warm,Cloudflare,microsoft.com,7,18.960,NOERROR
+14:18:58,warm,Google,microsoft.com,7,12.594,NOERROR
+14:18:58,warm,Quad9,microsoft.com,7,20.098,NOERROR
+14:18:58,warm,OpenDNS,netflix.com,7,17.863,NOERROR
+14:18:58,warm,Google,netflix.com,7,9.039,NOERROR
+14:18:58,warm,Quad9,netflix.com,7,18.728,NOERROR
+14:18:58,warm,Cloudflare,netflix.com,7,18.982,NOERROR
+14:18:59,warm,Campus (default),netflix.com,7,7.050,NOERROR
+14:18:59,warm,OpenDNS,linkedin.com,7,83.392,NOERROR
+14:18:59,warm,Google,linkedin.com,7,26.171,NOERROR
+14:18:59,warm,Campus (default),linkedin.com,7,4.531,NOERROR
+14:18:59,warm,Quad9,linkedin.com,7,19.586,NOERROR
+14:18:59,warm,Cloudflare,linkedin.com,7,20.114,NOERROR
+14:18:59,warm,OpenDNS,apple.com,7,18.979,NOERROR
+14:18:59,warm,Cloudflare,apple.com,7,20.816,NOERROR
+14:18:59,warm,Campus (default),apple.com,7,4.919,NOERROR
+14:18:59,warm,Google,apple.com,7,10.265,NOERROR
+14:18:59,warm,Quad9,apple.com,7,19.557,NOERROR
+14:18:59,warm,Quad9,bbc.com,7,22.524,NOERROR
+14:18:59,warm,Google,bbc.com,7,48.420,NOERROR
+14:19:00,warm,Cloudflare,bbc.com,7,20.889,NOERROR
+14:19:00,warm,OpenDNS,bbc.com,7,26.440,NOERROR
+14:19:00,warm,Campus (default),bbc.com,7,3.782,NOERROR
+14:19:00,warm,Cloudflare,google.com,8,20.560,NOERROR
+14:19:00,warm,Google,google.com,8,31.050,NOERROR
+14:19:00,warm,Quad9,google.com,8,18.717,NOERROR
+14:19:00,warm,Campus (default),google.com,8,3.384,NOERROR
+14:19:00,warm,OpenDNS,google.com,8,42.172,NOERROR
+14:19:00,warm,Quad9,youtube.com,8,21.775,NOERROR
+14:19:00,warm,Cloudflare,youtube.com,8,21.480,NOERROR
+14:19:00,warm,OpenDNS,youtube.com,8,17.467,NOERROR
+14:19:00,warm,Google,youtube.com,8,32.664,NOERROR
+14:19:00,warm,Campus (default),youtube.com,8,4.245,NOERROR
+14:19:00,warm,Google,wikipedia.org,8,26.298,NOERROR
+14:19:00,warm,Campus (default),wikipedia.org,8,6.092,NOERROR
+14:19:01,warm,Quad9,wikipedia.org,8,19.477,NOERROR
+14:19:01,warm,Cloudflare,wikipedia.org,8,23.374,NOERROR
+14:19:01,warm,OpenDNS,wikipedia.org,8,19.353,NOERROR
+14:19:01,warm,Quad9,amazon.com,8,19.365,NOERROR
+14:19:01,warm,OpenDNS,amazon.com,8,17.505,NOERROR
+14:19:01,warm,Google,amazon.com,8,9.062,NOERROR
+14:19:01,warm,Cloudflare,amazon.com,8,18.290,NOERROR
+14:19:01,warm,Campus (default),amazon.com,8,3.983,NOERROR
+14:19:01,warm,Quad9,github.com,8,21.183,NOERROR
+14:19:01,warm,Cloudflare,github.com,8,19.892,NOERROR
+14:19:01,warm,OpenDNS,github.com,8,21.288,NOERROR
+14:19:01,warm,Campus (default),github.com,8,10.060,NOERROR
+14:19:01,warm,Google,github.com,8,33.913,NOERROR
+14:19:01,warm,Cloudflare,microsoft.com,8,20.042,NOERROR
+14:19:02,warm,Campus (default),microsoft.com,8,4.342,NOERROR
+14:19:02,warm,Google,microsoft.com,8,9.304,NOERROR
+14:19:02,warm,Quad9,microsoft.com,8,18.085,NOERROR
+14:19:02,warm,OpenDNS,microsoft.com,8,17.492,NOERROR
+14:19:02,warm,Google,netflix.com,8,9.106,NOERROR
+14:19:02,warm,Campus (default),netflix.com,8,5.124,NOERROR
+14:19:02,warm,Cloudflare,netflix.com,8,21.245,NOERROR
+14:19:02,warm,Quad9,netflix.com,8,20.688,NOERROR
+14:19:02,warm,OpenDNS,netflix.com,8,24.892,NOERROR
+14:19:02,warm,Campus (default),linkedin.com,8,6.725,NOERROR
+14:19:02,warm,OpenDNS,linkedin.com,8,79.242,NOERROR
+14:19:02,warm,Google,linkedin.com,8,34.648,NOERROR
+14:19:02,warm,Cloudflare,linkedin.com,8,19.977,NOERROR
+14:19:02,warm,Quad9,linkedin.com,8,19.978,NOERROR
+14:19:03,warm,Quad9,apple.com,8,19.063,NOERROR
+14:19:03,warm,Campus (default),apple.com,8,4.731,NOERROR
+14:19:03,warm,OpenDNS,apple.com,8,18.254,NOERROR
+14:19:03,warm,Cloudflare,apple.com,8,19.679,NOERROR
+14:19:03,warm,Google,apple.com,8,9.492,NOERROR
+14:19:03,warm,OpenDNS,bbc.com,8,22.470,NOERROR
+14:19:03,warm,Quad9,bbc.com,8,20.696,NOERROR
+14:19:03,warm,Google,bbc.com,8,10.383,NOERROR
+14:19:03,warm,Cloudflare,bbc.com,8,21.985,NOERROR
+14:19:03,warm,Campus (default),bbc.com,8,3.766,NOERROR
+14:19:03,warm,Quad9,google.com,9,27.556,NOERROR
+14:19:03,warm,OpenDNS,google.com,9,42.538,NOERROR
+14:19:03,warm,Google,google.com,9,34.134,NOERROR
+14:19:03,warm,Cloudflare,google.com,9,20.189,NOERROR
+14:19:04,warm,Campus (default),google.com,9,5.085,NOERROR
+14:19:04,warm,Quad9,youtube.com,9,23.820,NOERROR
+14:19:04,warm,OpenDNS,youtube.com,9,21.417,NOERROR
+14:19:04,warm,Cloudflare,youtube.com,9,18.594,NOERROR
+14:19:04,warm,Google,youtube.com,9,26.755,NOERROR
+14:19:04,warm,Campus (default),youtube.com,9,3.224,NOERROR
+14:19:04,warm,Cloudflare,wikipedia.org,9,21.281,NOERROR
+14:19:04,warm,OpenDNS,wikipedia.org,9,76.706,NOERROR
+14:19:04,warm,Quad9,wikipedia.org,9,19.937,NOERROR
+14:19:04,warm,Campus (default),wikipedia.org,9,3.718,NOERROR
+14:19:04,warm,Google,wikipedia.org,9,25.836,NOERROR
+14:19:04,warm,Cloudflare,amazon.com,9,19.919,NOERROR
+14:19:04,warm,OpenDNS,amazon.com,9,18.110,NOERROR
+14:19:04,warm,Quad9,amazon.com,9,19.316,NOERROR
+14:19:05,warm,Google,amazon.com,9,10.535,NOERROR
+14:19:05,warm,Campus (default),amazon.com,9,6.342,NOERROR
+14:19:05,warm,Campus (default),github.com,9,5.785,NOERROR
+14:19:05,warm,Cloudflare,github.com,9,23.851,NOERROR
+14:19:05,warm,OpenDNS,github.com,9,18.570,NOERROR
+14:19:05,warm,Quad9,github.com,9,21.404,NOERROR
+14:19:05,warm,Google,github.com,9,34.090,NOERROR
+14:19:05,warm,OpenDNS,microsoft.com,9,20.716,NOERROR
+14:19:05,warm,Google,microsoft.com,9,11.319,NOERROR
+14:19:05,warm,Campus (default),microsoft.com,9,6.532,NOERROR
+14:19:05,warm,Quad9,microsoft.com,9,21.634,NOERROR
+14:19:05,warm,Cloudflare,microsoft.com,9,20.095,NOERROR
+14:19:05,warm,Campus (default),netflix.com,9,5.722,NOERROR
+14:19:05,warm,OpenDNS,netflix.com,9,19.400,NOERROR
+14:19:05,warm,Google,netflix.com,9,11.027,NOERROR
+14:19:06,warm,Quad9,netflix.com,9,20.620,NOERROR
+14:19:06,warm,Cloudflare,netflix.com,9,25.608,NOERROR
+14:19:06,warm,Cloudflare,linkedin.com,9,18.830,NOERROR
+14:19:06,warm,OpenDNS,linkedin.com,9,18.679,NOERROR
+14:19:06,warm,Quad9,linkedin.com,9,22.154,NOERROR
+14:19:06,warm,Campus (default),linkedin.com,9,7.387,NOERROR
+14:19:06,warm,Google,linkedin.com,9,31.972,NOERROR
+14:19:06,warm,OpenDNS,apple.com,9,27.101,NOERROR
+14:19:06,warm,Campus (default),apple.com,9,6.895,NOERROR
+14:19:06,warm,Cloudflare,apple.com,9,19.629,NOERROR
+14:19:06,warm,Google,apple.com,9,9.779,NOERROR
+14:19:06,warm,Quad9,apple.com,9,22.829,NOERROR
+14:19:06,warm,Google,bbc.com,9,9.741,NOERROR
+14:19:06,warm,OpenDNS,bbc.com,9,23.295,NOERROR
+14:19:07,warm,Campus (default),bbc.com,9,5.942,NOERROR
+14:19:07,warm,Cloudflare,bbc.com,9,23.753,NOERROR
+14:19:07,warm,Quad9,bbc.com,9,21.325,NOERROR
+14:19:07,warm,Google,google.com,10,9.461,NOERROR
+14:19:07,warm,Campus (default),google.com,10,4.586,NOERROR
+14:19:07,warm,Quad9,google.com,10,19.383,NOERROR
+14:19:07,warm,OpenDNS,google.com,10,49.545,NOERROR
+14:19:07,warm,Cloudflare,google.com,10,31.589,NOERROR
+14:19:07,warm,OpenDNS,youtube.com,10,43.067,NOERROR
+14:19:07,warm,Google,youtube.com,10,9.854,NOERROR
+14:19:07,warm,Campus (default),youtube.com,10,4.405,NOERROR
+14:19:07,warm,Quad9,youtube.com,10,19.449,NOERROR
+14:19:07,warm,Cloudflare,youtube.com,10,18.694,NOERROR
+14:19:08,warm,OpenDNS,wikipedia.org,10,80.532,NOERROR
+14:19:08,warm,Cloudflare,wikipedia.org,10,19.449,NOERROR
+14:19:08,warm,Google,wikipedia.org,10,91.654,NOERROR
+14:19:08,warm,Quad9,wikipedia.org,10,23.355,NOERROR
+14:19:08,warm,Campus (default),wikipedia.org,10,4.376,NOERROR
+14:19:08,warm,OpenDNS,amazon.com,10,20.553,NOERROR
+14:19:08,warm,Quad9,amazon.com,10,21.309,NOERROR
+14:19:08,warm,Cloudflare,amazon.com,10,19.574,NOERROR
+14:19:08,warm,Google,amazon.com,10,9.491,NOERROR
+14:19:08,warm,Campus (default),amazon.com,10,6.200,NOERROR
+14:19:08,warm,Cloudflare,github.com,10,18.929,NOERROR
+14:19:08,warm,OpenDNS,github.com,10,17.645,NOERROR
+14:19:08,warm,Quad9,github.com,10,21.223,NOERROR
+14:19:08,warm,Campus (default),github.com,10,5.700,NOERROR
+14:19:09,warm,Google,github.com,10,29.823,NOERROR
+14:19:09,warm,Quad9,microsoft.com,10,18.960,NOERROR
+14:19:09,warm,Cloudflare,microsoft.com,10,19.267,NOERROR
+14:19:09,warm,Google,microsoft.com,10,9.757,NOERROR
+14:19:09,warm,Campus (default),microsoft.com,10,4.879,NOERROR
+14:19:09,warm,OpenDNS,microsoft.com,10,19.886,NOERROR
+14:19:09,warm,Campus (default),netflix.com,10,4.527,NOERROR
+14:19:09,warm,Cloudflare,netflix.com,10,18.428,NOERROR
+14:19:09,warm,Google,netflix.com,10,10.463,NOERROR
+14:19:09,warm,Quad9,netflix.com,10,18.839,NOERROR
+14:19:09,warm,OpenDNS,netflix.com,10,20.879,NOERROR
+14:19:09,warm,Google,linkedin.com,10,33.849,NOERROR
+14:19:09,warm,OpenDNS,linkedin.com,10,27.424,NOERROR
+14:19:09,warm,Cloudflare,linkedin.com,10,18.496,NOERROR
+14:19:09,warm,Campus (default),linkedin.com,10,3.788,NOERROR
+14:19:10,warm,Quad9,linkedin.com,10,20.978,NOERROR
+14:19:10,warm,Quad9,apple.com,10,17.547,NOERROR
+14:19:10,warm,OpenDNS,apple.com,10,21.165,NOERROR
+14:19:10,warm,Cloudflare,apple.com,10,18.174,NOERROR
+14:19:10,warm,Google,apple.com,10,10.577,NOERROR
+14:19:10,warm,Campus (default),apple.com,10,3.036,NOERROR
+14:19:10,warm,Quad9,bbc.com,10,18.565,NOERROR
+14:19:10,warm,Campus (default),bbc.com,10,5.358,NOERROR
+14:19:10,warm,OpenDNS,bbc.com,10,19.633,NOERROR
+14:19:10,warm,Google,bbc.com,10,26.756,NOERROR
+14:19:10,warm,Cloudflare,bbc.com,10,22.986,NOERROR
+14:19:10,cold,Google,google.com,1,53.102,NXDOMAIN
+14:19:10,cold,Cloudflare,google.com,1,27.172,NXDOMAIN
+14:19:10,cold,Quad9,google.com,1,33.790,NXDOMAIN
+14:19:11,cold,Campus (default),google.com,1,33.873,NXDOMAIN
+14:19:11,cold,OpenDNS,google.com,1,20.347,NXDOMAIN
+14:19:11,cold,Campus (default),wikipedia.org,1,154.315,NXDOMAIN
+14:19:11,cold,Quad9,wikipedia.org,1,147.851,NXDOMAIN
+14:19:11,cold,Google,wikipedia.org,1,89.963,NXDOMAIN
+14:19:11,cold,Cloudflare,wikipedia.org,1,152.884,NXDOMAIN
+14:19:12,cold,OpenDNS,wikipedia.org,1,74.896,NXDOMAIN
+14:19:12,cold,Google,amazon.com,1,31.327,NXDOMAIN
+14:19:12,cold,OpenDNS,amazon.com,1,31.402,NXDOMAIN
+14:19:12,cold,Cloudflare,amazon.com,1,23.715,NXDOMAIN
+14:19:12,cold,Quad9,amazon.com,1,24.195,NXDOMAIN
+14:19:12,cold,Campus (default),amazon.com,1,21.206,NXDOMAIN
+14:19:12,cold,Quad9,github.com,1,37.698,NODATA
+14:19:12,cold,Cloudflare,github.com,1,45.747,NODATA
+14:19:12,cold,Google,github.com,1,33.865,NODATA
+14:19:12,cold,Campus (default),github.com,1,20.859,NODATA
+14:19:12,cold,OpenDNS,github.com,1,82.463,NODATA
+14:19:12,cold,Google,bbc.com,1,33.973,NXDOMAIN
+14:19:13,cold,Campus (default),bbc.com,1,25.170,NXDOMAIN
+14:19:13,cold,OpenDNS,bbc.com,1,78.017,NXDOMAIN
+14:19:13,cold,Quad9,bbc.com,1,31.172,NXDOMAIN
+14:19:13,cold,Cloudflare,bbc.com,1,28.808,NXDOMAIN
+14:19:13,cold,Google,google.com,2,57.166,NXDOMAIN
+14:19:13,cold,Campus (default),google.com,2,26.751,NXDOMAIN
+14:19:13,cold,Cloudflare,google.com,2,27.185,NXDOMAIN
+14:19:13,cold,Quad9,google.com,2,22.308,NXDOMAIN
+14:19:13,cold,OpenDNS,google.com,2,45.877,NXDOMAIN
+14:19:13,cold,Campus (default),wikipedia.org,2,178.729,NXDOMAIN
+14:19:14,cold,OpenDNS,wikipedia.org,2,77.689,NXDOMAIN
+14:19:14,cold,Quad9,wikipedia.org,2,276.542,NXDOMAIN
+14:19:14,cold,Cloudflare,wikipedia.org,2,202.502,NXDOMAIN
+14:19:15,cold,Google,wikipedia.org,2,317.901,NXDOMAIN
+14:19:15,cold,Campus (default),amazon.com,2,9.777,NXDOMAIN
+14:19:15,cold,OpenDNS,amazon.com,2,26.856,NXDOMAIN
+14:19:15,cold,Quad9,amazon.com,2,23.752,NXDOMAIN
+14:19:15,cold,Google,amazon.com,2,55.221,NXDOMAIN
+14:19:15,cold,Cloudflare,amazon.com,2,41.381,NXDOMAIN
+14:19:15,cold,Campus (default),github.com,2,38.538,NODATA
+14:19:15,cold,Cloudflare,github.com,2,24.833,NODATA
+14:19:15,cold,OpenDNS,github.com,2,32.329,NODATA
+14:19:15,cold,Google,github.com,2,33.145,NODATA
+14:19:15,cold,Quad9,github.com,2,22.522,NODATA
+14:19:16,cold,OpenDNS,bbc.com,2,79.190,NXDOMAIN
+14:19:16,cold,Google,bbc.com,2,38.814,NXDOMAIN
+14:19:16,cold,Cloudflare,bbc.com,2,21.777,NXDOMAIN
+14:19:16,cold,Campus (default),bbc.com,2,47.412,NXDOMAIN
+14:19:16,cold,Quad9,bbc.com,2,184.399,NXDOMAIN
+14:19:16,cold,Campus (default),google.com,3,36.630,NXDOMAIN
+14:19:16,cold,Google,google.com,3,37.672,NXDOMAIN
+14:19:16,cold,OpenDNS,google.com,3,47.011,NXDOMAIN
+14:19:16,cold,Quad9,google.com,3,24.877,NXDOMAIN
+14:19:16,cold,Cloudflare,google.com,3,22.985,NXDOMAIN
+14:19:17,cold,OpenDNS,wikipedia.org,3,76.094,NXDOMAIN
+14:19:17,cold,Cloudflare,wikipedia.org,3,205.203,NXDOMAIN
+14:19:17,cold,Quad9,wikipedia.org,3,159.215,NXDOMAIN
+14:19:17,cold,Google,wikipedia.org,3,285.430,NXDOMAIN
+14:19:18,cold,Campus (default),wikipedia.org,3,179.614,NXDOMAIN
+14:19:18,cold,OpenDNS,amazon.com,3,33.319,NXDOMAIN
+14:19:18,cold,Campus (default),amazon.com,3,10.141,NXDOMAIN
+14:19:18,cold,Quad9,amazon.com,3,41.863,NXDOMAIN
+14:19:18,cold,Google,amazon.com,3,33.798,NXDOMAIN
+14:19:18,cold,Cloudflare,amazon.com,3,22.637,NXDOMAIN
+14:19:18,cold,Cloudflare,github.com,3,22.390,NODATA
+14:19:18,cold,Google,github.com,3,34.370,NODATA
+14:19:18,cold,Campus (default),github.com,3,26.284,NODATA
+14:19:18,cold,Quad9,github.com,3,31.167,NODATA
+14:19:18,cold,OpenDNS,github.com,3,20.488,NODATA
+14:19:19,cold,OpenDNS,bbc.com,3,77.818,NXDOMAIN
+14:19:19,cold,Campus (default),bbc.com,3,24.901,NXDOMAIN
+14:19:19,cold,Google,bbc.com,3,262.061,NXDOMAIN
+14:19:19,cold,Cloudflare,bbc.com,3,22.745,NXDOMAIN
+14:19:19,cold,Quad9,bbc.com,3,186.910,NXDOMAIN
+14:19:19,cold,Cloudflare,google.com,4,20.360,NXDOMAIN
+14:19:19,cold,Google,google.com,4,29.310,NXDOMAIN
+14:19:19,cold,Quad9,google.com,4,23.375,NXDOMAIN
+14:19:20,cold,Campus (default),google.com,4,42.058,NXDOMAIN
+14:19:20,cold,OpenDNS,google.com,4,46.235,NXDOMAIN
+14:19:20,cold,Cloudflare,wikipedia.org,4,223.659,NXDOMAIN
+14:19:20,cold,Google,wikipedia.org,4,282.294,NXDOMAIN
+14:19:20,cold,Campus (default),wikipedia.org,4,177.130,NXDOMAIN
+14:19:21,cold,Quad9,wikipedia.org,4,143.995,NXDOMAIN
+14:19:21,cold,OpenDNS,wikipedia.org,4,77.875,NXDOMAIN
+14:19:21,cold,Quad9,amazon.com,4,27.528,NXDOMAIN
+14:19:21,cold,OpenDNS,amazon.com,4,23.809,NXDOMAIN
+14:19:21,cold,Cloudflare,amazon.com,4,22.486,NXDOMAIN
+14:19:21,cold,Campus (default),amazon.com,4,9.977,NXDOMAIN
+14:19:21,cold,Google,amazon.com,4,30.772,NXDOMAIN
+14:19:21,cold,OpenDNS,github.com,4,19.174,NODATA
+14:19:21,cold,Quad9,github.com,4,31.317,NODATA
+14:19:21,cold,Google,github.com,4,35.544,NODATA
+14:19:21,cold,Campus (default),github.com,4,28.522,NODATA
+14:19:22,cold,Cloudflare,github.com,4,23.117,NODATA
+14:19:22,cold,Campus (default),bbc.com,4,25.636,NXDOMAIN
+14:19:22,cold,OpenDNS,bbc.com,4,21.193,NXDOMAIN
+14:19:24,cold,Quad9,bbc.com,4,1759.538,NXDOMAIN
+14:19:24,cold,Cloudflare,bbc.com,4,32.275,NXDOMAIN
+14:19:24,cold,Google,bbc.com,4,252.381,NXDOMAIN
+14:19:24,cold,Quad9,google.com,5,23.861,NXDOMAIN
+14:19:24,cold,Campus (default),google.com,5,32.470,NXDOMAIN
+14:19:24,cold,Google,google.com,5,41.308,NXDOMAIN
+14:19:24,cold,OpenDNS,google.com,5,28.646,NXDOMAIN
+14:19:24,cold,Cloudflare,google.com,5,23.504,NXDOMAIN
+14:19:25,cold,Quad9,wikipedia.org,5,272.819,NXDOMAIN
+14:19:25,cold,Campus (default),wikipedia.org,5,196.341,NXDOMAIN
+14:19:25,cold,Google,wikipedia.org,5,88.597,NXDOMAIN
+14:19:25,cold,OpenDNS,wikipedia.org,5,76.748,NXDOMAIN
+14:19:25,cold,Cloudflare,wikipedia.org,5,206.446,NXDOMAIN
+14:19:25,cold,Quad9,amazon.com,5,23.435,NXDOMAIN
+14:19:26,cold,Cloudflare,amazon.com,5,20.618,NXDOMAIN
+14:19:26,cold,Campus (default),amazon.com,5,18.171,NXDOMAIN
+14:19:29,cold,Google,amazon.com,5,,TIMEOUT
+14:19:29,cold,OpenDNS,amazon.com,5,25.649,NXDOMAIN
+14:19:29,cold,OpenDNS,github.com,5,31.989,NODATA
+14:19:29,cold,Quad9,github.com,5,29.767,NODATA
+14:19:29,cold,Google,github.com,5,38.056,NODATA
+14:19:29,cold,Campus (default),github.com,5,43.053,NODATA
+14:19:29,cold,Cloudflare,github.com,5,21.739,NODATA
+14:19:29,cold,Campus (default),bbc.com,5,23.977,NXDOMAIN
+14:19:29,cold,Cloudflare,bbc.com,5,23.767,NXDOMAIN
+14:19:29,cold,Quad9,bbc.com,5,26.686,NXDOMAIN
+14:19:29,cold,Google,bbc.com,5,31.219,NXDOMAIN
+14:19:30,cold,OpenDNS,bbc.com,5,79.372,NXDOMAIN
+14:19:30,cold,Google,google.com,6,32.796,NXDOMAIN
+14:19:30,cold,Campus (default),google.com,6,30.534,NXDOMAIN
+14:19:30,cold,OpenDNS,google.com,6,20.203,NXDOMAIN
+14:19:30,cold,Quad9,google.com,6,23.579,NXDOMAIN
+14:19:30,cold,Cloudflare,google.com,6,22.353,NXDOMAIN
+14:19:30,cold,Quad9,wikipedia.org,6,307.063,NXDOMAIN
+14:19:30,cold,OpenDNS,wikipedia.org,6,83.537,NXDOMAIN
+14:19:31,cold,Google,wikipedia.org,6,89.119,NXDOMAIN
+14:19:31,cold,Campus (default),wikipedia.org,6,153.648,NXDOMAIN
+14:19:31,cold,Cloudflare,wikipedia.org,6,204.281,NXDOMAIN
+14:19:31,cold,Quad9,amazon.com,6,46.340,NXDOMAIN
+14:19:31,cold,Campus (default),amazon.com,6,21.384,NXDOMAIN
+14:19:31,cold,Google,amazon.com,6,30.013,NXDOMAIN
+14:19:31,cold,Cloudflare,amazon.com,6,20.855,NXDOMAIN
+14:19:31,cold,OpenDNS,amazon.com,6,34.071,NXDOMAIN
+14:19:32,cold,OpenDNS,github.com,6,23.071,NODATA
+14:19:32,cold,Cloudflare,github.com,6,23.589,NODATA
+14:19:32,cold,Campus (default),github.com,6,20.280,NODATA
+14:19:32,cold,Quad9,github.com,6,29.556,NODATA
+14:19:32,cold,Google,github.com,6,30.965,NODATA
+14:19:32,cold,Campus (default),bbc.com,6,64.890,NXDOMAIN
+14:19:32,cold,OpenDNS,bbc.com,6,122.352,NXDOMAIN
+14:19:32,cold,Quad9,bbc.com,6,23.267,NXDOMAIN
+14:19:32,cold,Google,bbc.com,6,37.715,NXDOMAIN
+14:19:32,cold,Cloudflare,bbc.com,6,26.219,NXDOMAIN
+14:19:32,cold,Google,google.com,7,28.891,NXDOMAIN
+14:19:33,cold,Cloudflare,google.com,7,23.051,NXDOMAIN
+14:19:33,cold,OpenDNS,google.com,7,20.628,NXDOMAIN
+14:19:33,cold,Campus (default),google.com,7,40.287,NXDOMAIN
+14:19:33,cold,Quad9,google.com,7,26.366,NXDOMAIN
+14:19:33,cold,Quad9,wikipedia.org,7,143.278,NXDOMAIN
+14:19:33,cold,Cloudflare,wikipedia.org,7,203.525,NXDOMAIN
+14:19:33,cold,Campus (default),wikipedia.org,7,204.500,NXDOMAIN
+14:19:34,cold,Google,wikipedia.org,7,89.960,NXDOMAIN
+14:19:34,cold,OpenDNS,wikipedia.org,7,74.805,NXDOMAIN
+14:19:34,cold,Campus (default),amazon.com,7,9.707,NXDOMAIN
+14:19:34,cold,OpenDNS,amazon.com,7,22.051,NXDOMAIN
+14:19:34,cold,Cloudflare,amazon.com,7,150.653,NXDOMAIN
+14:19:34,cold,Google,amazon.com,7,28.872,NXDOMAIN
+14:19:34,cold,Quad9,amazon.com,7,22.141,NXDOMAIN
+14:19:34,cold,OpenDNS,github.com,7,22.135,NODATA
+14:19:34,cold,Quad9,github.com,7,22.806,NODATA
+14:19:34,cold,Cloudflare,github.com,7,21.684,NODATA
+14:19:35,cold,Google,github.com,7,32.460,NODATA
+14:19:35,cold,Campus (default),github.com,7,17.882,NODATA
+14:19:35,cold,Campus (default),bbc.com,7,24.083,NXDOMAIN
+14:19:35,cold,Cloudflare,bbc.com,7,21.631,NXDOMAIN
+14:19:35,cold,Quad9,bbc.com,7,24.750,NXDOMAIN
+14:19:35,cold,Google,bbc.com,7,34.340,NXDOMAIN
+14:19:35,cold,OpenDNS,bbc.com,7,230.380,NXDOMAIN
+14:19:35,cold,Cloudflare,google.com,8,23.420,NXDOMAIN
+14:19:35,cold,OpenDNS,google.com,8,22.244,NXDOMAIN
+14:19:35,cold,Google,google.com,8,29.793,NXDOMAIN
+14:19:36,cold,Campus (default),google.com,8,29.372,NXDOMAIN
+14:19:36,cold,Quad9,google.com,8,25.931,NXDOMAIN
+14:19:36,cold,Campus (default),wikipedia.org,8,143.905,NXDOMAIN
+14:19:36,cold,Cloudflare,wikipedia.org,8,216.454,NXDOMAIN
+14:19:36,cold,OpenDNS,wikipedia.org,8,72.413,NXDOMAIN
+14:19:36,cold,Quad9,wikipedia.org,8,264.134,NXDOMAIN
+14:19:37,cold,Google,wikipedia.org,8,93.254,NXDOMAIN
+14:19:37,cold,OpenDNS,amazon.com,8,21.298,NXDOMAIN
+14:19:37,cold,Google,amazon.com,8,34.132,NXDOMAIN
+14:19:37,cold,Quad9,amazon.com,8,22.364,NXDOMAIN
+14:19:37,cold,Campus (default),amazon.com,8,14.063,NXDOMAIN
+14:19:37,cold,Cloudflare,amazon.com,8,20.467,NXDOMAIN
+14:19:37,cold,Quad9,github.com,8,26.544,NODATA
+14:19:37,cold,Campus (default),github.com,8,31.777,NODATA
+14:19:37,cold,Cloudflare,github.com,8,22.295,NODATA
+14:19:37,cold,OpenDNS,github.com,8,20.454,NODATA
+14:19:38,cold,Google,github.com,8,1094.567,NODATA
+14:19:39,cold,Cloudflare,bbc.com,8,25.727,NXDOMAIN
+14:19:39,cold,Google,bbc.com,8,29.371,NXDOMAIN
+14:19:39,cold,Campus (default),bbc.com,8,23.992,NXDOMAIN
+14:19:39,cold,Quad9,bbc.com,8,24.428,NXDOMAIN
+14:19:39,cold,OpenDNS,bbc.com,8,80.747,NXDOMAIN

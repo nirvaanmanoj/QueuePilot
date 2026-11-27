@@ -1,0 +1,184 @@
+{
+ "when": "2026-11-25 09:14 UTC",
+ "link": {
+  "State": "connected",
+  "Network type": "Infrastructure",
+  "Radio type": "802.11ac",
+  "Authentication": "WPA2-Personal",
+  "Cipher": "CCMP",
+  "Band": "5 GHz",
+  "visible_networks": 1,
+  "AP radio type": "802.11ax",
+  "firewall": {
+   "Domain": true,
+   "Private": true,
+   "Public": true
+  }
+ },
+ "bench": {
+  "vector_ok": true,
+  "cores": 8,
+  "single_core_per_s": 275.75477183284784,
+  "all_cores_per_s": 709.414491180103
+ },
+ "sites": [
+  {
+   "host": "google.com",
+   "redirects_to_https": false,
+   "tls": "TLSv1.3",
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "hsts": false,
+   "cert_days": 61,
+   "http_status": 301
+  },
+  {
+   "host": "wikipedia.org",
+   "redirects_to_https": true,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 301,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "github.com",
+   "redirects_to_https": true,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 301,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "amazon.com",
+   "redirects_to_https": true,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 301,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "microsoft.com",
+   "redirects_to_https": true,
+   "tls": "TLSv1.3",
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "hsts": true,
+   "cert_days": 66,
+   "http_status": 307
+  },
+  {
+   "host": "apple.com",
+   "redirects_to_https": true,
+   "tls": "TLSv1.3",
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "hsts": false,
+   "cert_days": 76,
+   "http_status": 301
+  },
+  {
+   "host": "bbc.com",
+   "redirects_to_https": true,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 301,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "linkedin.com",
+   "redirects_to_https": false,
+   "tls": "TLSv1.3",
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "hsts": true,
+   "cert_days": 148,
+   "http_status": 200
+  },
+  {
+   "host": "netflix.com",
+   "redirects_to_https": false,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 307,
+   "https_error": "ConnectionResetError"
+  },
+  {
+   "host": "youtube.com",
+   "redirects_to_https": true,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 301,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "example.com",
+   "redirects_to_https": false,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_status": 200,
+   "https_error": "SSLCertVerificationError"
+  },
+  {
+   "host": "neverssl.com",
+   "redirects_to_https": null,
+   "tls": null,
+   "cipher": null,
+   "hsts": null,
+   "cert_days": null,
+   "http_error": "TimeoutError",
+   "https_error": "SSLCertVerificationError"
+  }
+ ],
+ "dot": [
+  {
+   "server": "cloudflare-dns.com",
+   "ip": "1.1.1.1",
+   "ok": 0,
+   "trials": 5,
+   "tls": null,
+   "handshake_ms": null,
+   "query_ms": null,
+   "error": "TimeoutError"
+  },
+  {
+   "server": "dns.google",
+   "ip": "8.8.8.8",
+   "ok": 0,
+   "trials": 5,
+   "tls": null,
+   "handshake_ms": null,
+   "query_ms": null,
+   "error": "TimeoutError"
+  },
+  {
+   "server": "dns.quad9.net",
+   "ip": "9.9.9.9",
+   "ok": 0,
+   "trials": 5,
+   "tls": null,
+   "handshake_ms": null,
+   "query_ms": null,
+   "error": "TimeoutError"
+  },
+  {
+   "server": "dns.opendns.com",
+   "ip": "208.67.222.222",
+   "ok": 0,
+   "trials": 5,
+   "tls": null,
+   "handshake_ms": null,
+   "query_ms": null,
+   "error": "TimeoutError"
+  }
+ ]
+}
