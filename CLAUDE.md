@@ -60,7 +60,9 @@ the ports first; usually nothing is running.
 
 ## Environment (Windows 11, no Docker, no admin)
 
-- Project: `C:\Users\Lenovo\QueuePilot` (git repo, branch `main`, no remote yet).
+- Project: `C:\Users\Lenovo\QueuePilot` (git repo, branch `main`). On GitHub since
+  2026-12-27, **public**: https://github.com/nirvaanmanoj/QueuePilot. Ask before pushing;
+  never commit secrets.
 - **Docker is not installed.** Portable PostgreSQL 18.3, Garnet (a
   Redis-compatible server, which needs the portable .NET 10 in `.local\dotnet`)
   and Prometheus 3.16 live in `.local\`, managed by `scripts\services.ps1`.
@@ -159,7 +161,5 @@ reruns (both modes). Investigate if it recurs.
 ## Open items (as of 2026-12-25)
 
 1. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
-2. The user asked on 2026-12-27 to put the project on GitHub; check `git remote -v` to see
-   whether that has happened.
 
 Ask before committing new work.
