@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -49,6 +50,9 @@ _CLAIM_SQL = text(
         SELECT id
           FROM jobs
          WHERE status = 'QUEUED' AND run_at <= now()
+           -- routing: only tasks open to anyone, to this worker, or to its roles
+           AND (assigned_worker IS NULL OR assigned_worker = :worker_id)
+           AND (role IS NULL OR CAST(:roles AS text[]) IS NULL OR role = ANY(CAST(:roles AS text[])))
          ORDER BY priority DESC, run_at
          LIMIT :limit
            FOR UPDATE SKIP LOCKED
@@ -83,12 +87,20 @@ _CLAIM_SQL = text(
 )
 
 
-def claim_jobs(session: Session, worker_id: str, limit: int, lease_seconds: float) -> list[ClaimedJob]:
-    """Atomically claim up to `limit` due jobs for `worker_id`. Caller commits."""
+def claim_jobs(
+    session: Session, worker_id: str, limit: int, lease_seconds: float,
+    roles: Sequence[str] | None = None,
+) -> list[ClaimedJob]:
+    """Atomically claim up to `limit` due jobs `worker_id` may take. Caller commits.
+
+    `roles=None` means the worker covers every role.
+    """
     if limit <= 0:
         return []
     rows = session.execute(
-        _CLAIM_SQL, {"worker_id": worker_id, "limit": limit, "lease_seconds": lease_seconds}
+        _CLAIM_SQL,
+        {"worker_id": worker_id, "limit": limit, "lease_seconds": lease_seconds,
+         "roles": list(roles) if roles is not None else None},
     ).all()
     return [
         ClaimedJob(

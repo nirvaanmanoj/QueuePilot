@@ -75,7 +75,7 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
 
 ---
 
-## 4. The seven core ideas
+## 4. The core ideas
 
 ### 4.1 Source of truth
 * **Plain:** one place is always right: the filing cabinet.
@@ -134,6 +134,27 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
 
 ---
 
+### 4.8 Task routing (who may do what)
+* **Plain:** every form has an "assigned to" box: anyone, a role ("a writer"),
+  or a name ("Ben"). Employees skip forms that aren't for them. If Ben is off,
+  his forms wait, and you can hand them to someone else.
+* **Code:** `jobs.role` / `jobs.assigned_worker`, checked *inside* the claim
+  statement, so it's as race-free as claiming itself. Workers start with
+  `--roles writer,general`.
+* **Say:** "Capability-based routing, enforced in the atomic claim query."
+* **Skill:** anyone can fill in any form, but the right person does it better. A
+  writer asked to check a website looks once; the web checker looks three times
+  and checks its security certificate too. In code the worker passes the task
+  `expert=True` only if the task's role is one of its own, and the task then does
+  the thorough version. Nobody is slowed down on purpose; the basic version
+  simply does less, and its result says so. (Say: "graceful degradation: a
+  non-specialist still gives a useful, clearly labelled result.")
+* **A nice detail:** *Split people into teams* is random, but seeded with the
+  task's own id, so if a crash makes it run twice the teams come out the same.
+  (Say: "deterministic, so it's idempotent.")
+* **Trade-off:** the doorbell doesn't know who a job is for, so it may wake the
+  wrong worker; the right one then finds the job at its next check (within 2 s).
+
 ## 5. Why these technologies
 
 | Choice | Why |
@@ -151,8 +172,8 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
 
 ## 6. The proof: what you can say you tested
 
-* **246 backend tests** (many against a real PostgreSQL and Redis, with real
-  worker processes) and **34 frontend tests**.
+* **314 backend tests** (many against a real PostgreSQL and Redis, with real
+  worker processes) and **33 frontend tests**.
 * Covered: successful runs, duplicate submissions (20 at the same instant →
   1 job), worker crashes (hard kill), lease expiry and renewal, zombie
   workers, retries, retry exhaustion, timeouts, concurrent workers and
@@ -166,11 +187,13 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
 ## 7. How to demo it live (5 minutes)
 
 1. Double-click **Start QueuePilot.bat**; the dashboard opens.
-2. **Submit job** page: submit `demo.flaky` with `{"fail_times": 2}`. Open the
-   job: watch it go RETRYING → … → COMPLETED on attempt 3.
-3. Submit the same job twice with an **Idempotency key**: "Duplicate detected".
-4. Submit `demo.fail` with max attempts 2 → it appears in **Dead letter**;
-   click **Retry**.
+2. **Add a task** → *Clean up a list* → **Give me an example** → **Add task**.
+   The clean list appears on the page. Add another for a **Writer** or **Ben**.
+3. *Test the system* → *Fail, then succeed* (fail twice). Open it: it works on
+   the third try. Then, under *More options*, use the same **reference** twice:
+   only one task is created.
+4. *Always fail* with 2 tries → it appears in **Needs attention**; click
+   **Try again**.
 5. In a terminal, run the chaos demo and watch the dashboard:
    `backend\.venv\Scripts\python.exe demo\simulate_documents.py --documents 100`
    → workers get killed, jobs recover, the report ends with
@@ -220,6 +243,12 @@ Every step writes a row to a **timeline** (`job_events`) and every try to
    job, plus a 60 s limit for processes that never start. A regression test
    **fails without the fix and passes with it**; the same chaos run then had
    1 timeout (the genuine one).
+
+6. **The dispatcher that wasn't there.** After a laptop restart, Windows gave the
+   dispatcher's old process number to PostgreSQL, so the start script believed
+   the dispatcher was running. Retries would have silently stopped, and "Stop"
+   could have killed an unrelated program. Fix: also check that the process
+   started before its number was saved. (Say: "PID reuse".)
 
 ### Performance story (measure → fix → measure)
 

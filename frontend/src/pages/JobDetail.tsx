@@ -1,128 +1,150 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { useJob, useRetryJob } from "../api/hooks";
+import { useAssignJob, useJob, useRetryJob, useTaskTypes, useWorkers } from "../api/hooks";
 import type { JobDetail as Job } from "../api/types";
-import { OutcomeLabel, StatusBadge } from "../components/StatusBadge";
-import { Button, Card, Empty, ErrorNotice, JsonView, Skeleton } from "../components/ui";
-import { errorHeadline, formatDateTime, formatDuration, timeAgo } from "../lib/format";
+import { Result } from "../components/Result";
+import { TaskName } from "../components/TaskList";
+import { Button, ErrorNotice, Heading, Notice } from "../components/ui";
+import { fromJob, toTarget, WhoPicker } from "../components/WhoPicker";
+import { formatDateTime, formatDuration, timeAgo } from "../lib/format";
+import { assignedTo, eventWords, nobodyFor, OUTCOME_WORD, plainError, STATUS_TONE, STATUS_WORD } from "../lib/words";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+const isWaiting = (job: Job) => job.status === "PENDING" || job.status === "QUEUED" || job.status === "RETRYING";
+
+function Reassign({ job }: { job: Job }) {
+  const [who, setWho] = useState(fromJob(job));
+  const assign = useAssignJob();
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="mt-0.5 break-all text-sm text-slate-900 dark:text-slate-100">{children}</dd>
-    </div>
+    <form
+      className="max-w-sm"
+      onSubmit={(e) => { e.preventDefault(); assign.mutate({ id: job.id, target: toTarget(who) }); }}
+    >
+      <label htmlFor="who" className="mb-1 block">Give it to</label>
+      <WhoPicker id="who" value={who} onChange={setWho} warn={who !== fromJob(job)} />
+      <Button type="submit" className="mt-3" disabled={who === fromJob(job) || assign.isPending}>Change</Button>
+      {assign.error && <div className="mt-3"><ErrorNotice error={assign.error} /></div>}
+    </form>
   );
 }
 
-function RetryAction({ job }: { job: Job }) {
-  const retry = useRetryJob();
-  if (job.status !== "FAILED" && job.status !== "DEAD") return null;
+function Input({ job }: { job: Job }) {
+  const { data: types } = useTaskTypes();
+  const fields = types?.find((t) => t.job_type === job.job_type)?.fields ?? [];
+  const given = fields.filter((f) => job.payload[f.name] !== undefined);
+  if (given.length === 0) return null;
   return (
-    <div className="flex items-center gap-3">
-      {retry.error && <span className="text-sm text-red-700 dark:text-red-300">{retry.error.message}</span>}
-      <Button variant="primary" disabled={retry.isPending} onClick={() => retry.mutate({ id: job.id, extraAttempts: 3 })}>
-        {retry.isPending ? "Retrying…" : "Retry (+3 attempts)"}
-      </Button>
-    </div>
+    <section>
+      <Heading>What was asked for</Heading>
+      <dl className="space-y-3 pt-2">
+        {given.map((f) => {
+          const value = job.payload[f.name];
+          return (
+            <div key={f.name}>
+              <dt className="text-soft">{f.label}</dt>
+              <dd className="max-h-60 overflow-auto break-words whitespace-pre-wrap">{typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
   );
 }
 
 export function JobDetail() {
   const { id = "" } = useParams();
-  const { data: job, error, isPending } = useJob(id);
+  const { data: job, error } = useJob(id);
+  const { data: workers } = useWorkers();
+  const retry = useRetryJob();
 
-  if (error) return <div className="space-y-4"><BackLink /><ErrorNotice error={error} /></div>;
-  if (isPending) return <Skeleton className="h-96" />;
+  if (error && !job) return <ErrorNotice error={error} />;
+  if (!job) return <p className="text-soft">Loading…</p>;
+
+  const stuck = isWaiting(job) ? nobodyFor(job, workers) : "";
+  const gaveUp = job.status === "DEAD";
+  const badInput = job.status === "FAILED";
 
   return (
-    <div className="space-y-6">
-      <BackLink />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="font-mono text-lg font-semibold">{job.job_type}</h1>
-            <StatusBadge status={job.status} />
-          </div>
-          <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">{job.id}</p>
-        </div>
-        <RetryAction job={job} />
+    <div className="space-y-10">
+      <div>
+        <Link to="/jobs" className="underline underline-offset-4">All tasks</Link>
+        <h1 className="mt-4 line-clamp-2 text-2xl leading-snug sm:text-[2rem]"><TaskName job={job} /></h1>
+        <p className="mt-2">
+          <span className={STATUS_TONE[job.status]}>{STATUS_WORD[job.status]}</span>
+          <span className="text-soft">
+            {" "}· for {assignedTo(job).toLowerCase() === "anyone" ? "anyone" : assignedTo(job)} · added {timeAgo(job.created_at)}
+            {job.status === "PENDING" && ` · starts ${formatDateTime(job.run_at)}`}
+            {job.duration_ms !== null && ` · took ${formatDuration(job.duration_ms)}`}
+          </span>
+        </p>
       </div>
 
-      {job.last_error && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 dark:border-orange-900 dark:bg-orange-950">
-          <div className="text-xs font-semibold uppercase tracking-wide text-orange-800 dark:text-orange-300">Last error</div>
-          <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-xs text-orange-950 dark:text-orange-100">{job.last_error}</pre>
-        </div>
+      {stuck && <Notice tone="warn">{stuck}</Notice>}
+
+      {job.result && <section><Heading>Result</Heading><div className="pt-3"><Result result={job.result} /></div></section>}
+
+      {job.last_error && job.status !== "COMPLETED" && (
+        <Notice tone={gaveUp || badInput ? "bad" : "warn"}>
+          <p>{plainError(job.last_error)}</p>
+          {job.status === "RETRYING" && <p className="text-soft">QueuePilot will try again by itself.</p>}
+          {badInput && (
+            <p className="mt-3">
+              Trying again won't help, because the details would be the same.{" "}
+              <Link to="/submit" state={{ job_type: job.job_type, payload: job.payload }} className="underline underline-offset-4">Fix and add again</Link>
+            </p>
+          )}
+          {gaveUp && (
+            <div className="mt-3">
+              <Button disabled={retry.isPending} onClick={() => retry.mutate({ id: job.id, extraAttempts: 3 })}>Try again (3 more tries)</Button>
+            </div>
+          )}
+          {retry.error && <p role="alert" className="mt-2 text-bad">{retry.error.message}</p>}
+        </Notice>
       )}
 
-      <Card title="Details">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-          <Field label="Attempts">{job.attempts} of {job.max_attempts}</Field>
-          <Field label="Priority">{job.priority} <span className="text-slate-500">(9 = most urgent)</span></Field>
-          <Field label="Timeout">{job.timeout_seconds}s</Field>
-          <Field label="Duration">{formatDuration(job.duration_ms)}</Field>
-          <Field label="Created">{formatDateTime(job.created_at)}</Field>
-          <Field label="Run at">{formatDateTime(job.run_at)}</Field>
-          <Field label="Finished">{formatDateTime(job.finished_at)}</Field>
-          <Field label="Dead-lettered">{formatDateTime(job.dead_lettered_at)}</Field>
-          <Field label="Lease owner">{job.lease_owner ?? "—"}</Field>
-          <Field label="Lease expires">{job.lease_expires_at ? timeAgo(job.lease_expires_at) : "—"}</Field>
-          <Field label="Idempotency key">{job.idempotency_key ?? "—"}</Field>
-        </dl>
-      </Card>
+      {isWaiting(job) && <Reassign key={fromJob(job)} job={job} />}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Payload"><JsonView value={job.payload} /></Card>
-        <Card title="Result">{job.result ? <JsonView value={job.result} /> : <Empty>No result yet.</Empty>}</Card>
+      <div className="grid gap-10 md:grid-cols-2">
+        <Input job={job} />
+        <section>
+          <Heading>What happened</Heading>
+          <ol className="pt-2">
+            {job.events.map((e, i) => (
+              <li key={i} className="grid grid-cols-[5.5rem_1fr] gap-3 py-1">
+                <span className="text-soft tabular-nums" title={formatDateTime(e.created_at)}>{timeAgo(e.created_at)}</span>
+                <span className="first-letter:uppercase">{eventWords(e)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
 
-      <Card title={`Execution history (${job.attempt_history.length} attempt${job.attempt_history.length === 1 ? "" : "s"})`}>
-        {job.attempt_history.length === 0 ? <Empty>Not attempted yet.</Empty> : (
-          <div className="-mx-4 overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-xs font-medium uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-4 py-2">#</th><th className="px-2 py-2">Outcome</th><th className="px-2 py-2">Worker</th>
-                  <th className="px-2 py-2">Started</th><th className="px-2 py-2 text-right">Duration</th><th className="px-4 py-2">Error</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {job.attempt_history.map((a) => (
-                  <tr key={a.attempt_number}>
-                    <td className="px-4 py-2 tabular-nums">{a.attempt_number}</td>
-                    <td className="px-2 py-2"><OutcomeLabel outcome={a.outcome} /></td>
-                    <td className="px-2 py-2 font-mono text-xs" title={`lease token ${a.lease_token}`}>{a.worker_id}</td>
-                    <td className="px-2 py-2 whitespace-nowrap text-slate-600 dark:text-slate-400">{formatDateTime(a.started_at)}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{formatDuration(a.duration_ms)}</td>
-                    <td className="max-w-[22rem] truncate px-4 py-2 text-xs text-slate-600 dark:text-slate-400" title={a.error ?? ""}>{errorHeadline(a.error)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {job.attempt_history.length > 0 && (
+        <section>
+          <Heading>Tries ({job.attempts} of {job.max_attempts})</Heading>
+          <ul>
+            {job.attempt_history.map((a) => (
+              <li key={a.attempt_number} className="grid grid-cols-[1fr_auto] gap-x-6 border-b border-line py-2.5 sm:grid-cols-[9rem_9rem_1fr_6rem]">
+                <span>{a.outcome ? OUTCOME_WORD[a.outcome] : "In progress"}</span>
+                <span className="truncate text-soft">{a.worker_id}</span>
+                <span className="order-last col-span-2 text-soft sm:order-none sm:col-span-1">{plainError(a.error)}</span>
+                <span className="hidden text-right text-soft tabular-nums sm:block">{formatDuration(a.duration_ms)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <Card title="Timeline">
-        <ol className="relative ml-2 border-l border-slate-200 dark:border-slate-700">
-          {job.events.map((e, i) => (
-            <li key={i} className="mb-4 ml-4 last:mb-0">
-              <span aria-hidden className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border-2 border-white bg-indigo-500 dark:border-slate-900" />
-              <div className="flex flex-wrap items-center gap-2">
-                {e.from_status && (<><StatusBadge status={e.from_status} /><span aria-hidden className="text-slate-400">→</span></>)}
-                <StatusBadge status={e.to_status} />
-                <time className="text-xs text-slate-500 dark:text-slate-400" dateTime={e.created_at}>{formatDateTime(e.created_at)}</time>
-              </div>
-              {e.message && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{e.message}</p>}
-            </li>
-          ))}
-        </ol>
-      </Card>
+      <details>
+        <summary className="cursor-pointer underline underline-offset-4">Technical details</summary>
+        <pre className="mt-3 max-h-96 overflow-auto border border-line bg-wash p-3 font-mono text-sm break-words whitespace-pre-wrap">
+          {JSON.stringify({
+            id: job.id, type: job.job_type, status: job.status, priority: job.priority,
+            timeout_seconds: job.timeout_seconds, run_at: job.run_at, reference: job.idempotency_key,
+            payload: job.payload, result: job.result, error: job.last_error,
+          }, null, 2).replaceAll("\\n", "\n    ")}
+        </pre>
+      </details>
     </div>
   );
-}
-
-function BackLink() {
-  return <Link to="/jobs" className="text-sm text-indigo-700 hover:underline dark:text-indigo-300">← All jobs</Link>;
 }

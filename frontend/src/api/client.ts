@@ -7,6 +7,7 @@ import type {
   JobStatus,
   RetryResult,
   StatsSummary,
+  TaskType,
   WorkersResponse,
 } from "./types";
 
@@ -73,7 +74,10 @@ export const api = {
   health: () => get<Health>("/health/ready"),
   stats: () => get<StatsSummary>("/stats/summary"),
   recentEvents: (limit = 25) => get<ActivityEvent[]>(`/events/recent${query({ limit })}`),
-  jobTypes: () => get<string[]>("/job-types"),
+  taskTypes: () => get<TaskType[]>("/task-types"),
+  /** A made-up example; counting n up gives a new one each time. */
+  example: (jobType: string, n: number) =>
+    get<Record<string, unknown>>(`/task-types/${encodeURIComponent(jobType)}/example${query({ n })}`),
   workers: () => get<WorkersResponse>("/workers"),
 
   listJobs: (filters: JobFilters, cursor?: string, limit = 25) =>
@@ -97,6 +101,9 @@ export const api = {
         body: JSON.stringify({ extra_attempts: extraAttempts }),
       })
     ).data,
+
+  assignJob: async (id: string, target: { role?: string; assigned_worker?: string }) =>
+    (await request<JobDetail>(`/jobs/${encodeURIComponent(id)}/assign`, { method: "POST", body: JSON.stringify(target) })).data,
 
   deadLetter: (cursor?: string, job_type?: string) =>
     get<JobPage>(`/dead-letter${query({ cursor, job_type, limit: 25 })}`),

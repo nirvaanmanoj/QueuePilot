@@ -29,6 +29,8 @@ class JobContext:
     max_attempts: int
     lease_token: int
     worker_id: str
+    # True when the worker has the role this task calls for: do the thorough version.
+    expert: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

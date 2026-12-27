@@ -16,6 +16,7 @@ from prometheus_client import start_http_server
 
 from app.config import get_settings
 from app.logging_setup import configure_logging
+from app.roles import ROLE_LABELS
 from app.worker.main import Worker
 
 log = logging.getLogger("queuepilot.worker")
@@ -26,13 +27,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--concurrency", type=int, default=None,
                         help="jobs this worker runs at once (default: WORKER_CONCURRENCY)")
     parser.add_argument("--worker-id", default=None, help="override the generated worker id")
+    parser.add_argument("--roles", default=None,
+                        help=f"comma-separated roles it takes tasks for: {', '.join(ROLE_LABELS)} (default: all)")
     parser.add_argument("--metrics-port", type=int, default=0,
                         help="serve Prometheus metrics on this port (0 = off)")
     args = parser.parse_args(argv)
+    roles = [r.strip() for r in args.roles.split(",") if r.strip()] if args.roles else None
+    if unknown := set(roles or []) - set(ROLE_LABELS):
+        parser.error(f"unknown roles: {', '.join(sorted(unknown))}")
 
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_format)
-    worker = Worker(settings, concurrency=args.concurrency, worker_id=args.worker_id)
+    worker = Worker(settings, concurrency=args.concurrency, worker_id=args.worker_id, roles=roles)
     if args.metrics_port:
         start_http_server(args.metrics_port, addr=settings.metrics_host)
         log.info("metrics endpoint up", extra={"port": args.metrics_port, "worker_id": worker.worker_id})

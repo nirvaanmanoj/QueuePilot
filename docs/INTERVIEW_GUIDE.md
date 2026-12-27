@@ -80,6 +80,16 @@ races; `INSERT … ON CONFLICT DO NOTHING` doesn't. The losing requests read the
 winner's row and compare request fingerprints (same → replay 200, different → 409).
 Tested with 20 simultaneous identical requests: one 201, nineteen 200s, one job.
 
+**How do you send work to particular workers?**
+A job can name a role or a worker, and the claim query only returns jobs the
+worker may take. Doing it inside the same atomic statement means there's no
+"claimed it, but it wasn't mine" step to undo. Tested with 6 workers racing over
+180 jobs, and with a crashed writer's job going only to another writer. The cost:
+a job for one worker waits if that worker is away, so the page says so and lets
+you reassign it. A worker outside the job's role can still take it if asked to, but
+runs a basic version that is labelled as such (graceful degradation); the worker
+decides that from its own roles, so the payload can't claim expertise.
+
 **How would you scale it?**
 API: stateless, add replicas. Workers: `docker compose up --scale worker=N`.
 The database is the bottleneck: tune the partial indexes, batch claims (already
@@ -111,7 +121,7 @@ Pick a real one:
 
 | | |
 |---|---|
-| Tests | 246 backend (unit + integration against real PostgreSQL/Redis), 34 frontend |
+| Tests | 314 backend (unit + integration against real PostgreSQL/Redis), 33 frontend |
 | Chaos run | 500 docs: 0 lost, 0 duplicate results (process-per-job: 245 s; worker pool: 58 s) |
 | Worker pool speed-up | overhead 777 ms → 16 ms per job; documents 2.9 → 24.9 per second |
 | Duplicate storm | 50 re-submissions → 0 new jobs; 5 conflicting reuses → 409 |

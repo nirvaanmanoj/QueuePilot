@@ -23,6 +23,7 @@ import socket
 import threading
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from multiprocessing.connection import wait as wait_for_processes
@@ -34,6 +35,7 @@ from app import metrics
 from app.config import Settings, get_settings
 from app.db import get_redis, session_scope
 from app.handlers import JobContext
+from app.handlers.catalog import is_expert
 from app.models import AttemptOutcome
 from app.queue.backoff import backoff_seconds
 from app.queue.claiming import (
@@ -45,6 +47,7 @@ from app.queue.claiming import (
     renew_leases,
 )
 from app.queue.signals import notify_jobs_available, wakeup_key
+from app.roles import ROLE_LABELS
 from app.worker.executor import Execution, ExecutionOutcome, make_executor
 from app.workers_registry import WorkerInfo, publish_heartbeat, remove_heartbeat
 
@@ -77,10 +80,12 @@ class Worker:
         *,
         concurrency: int | None = None,
         worker_id: str | None = None,
+        roles: Sequence[str] | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.concurrency = concurrency or self.settings.worker_concurrency
         self.worker_id = worker_id or make_worker_id()
+        self.roles = list(roles) if roles else None  # None = every role
         self._slots: dict[uuid.UUID, _Slot] = {}
         self._stop = threading.Event()
         self._redis_healthy = True
@@ -136,7 +141,7 @@ class Worker:
             return False
         try:
             with session_scope() as session:
-                jobs = claim_jobs(session, self.worker_id, free, self.settings.lease_seconds)
+                jobs = claim_jobs(session, self.worker_id, free, self.settings.lease_seconds, self.roles)
             self._mark_db(True)
         except SQLAlchemyError as exc:
             self._mark_db(False, exc)
@@ -154,6 +159,7 @@ class Worker:
         context = JobContext(
             job_id=str(job.id), job_type=job.job_type, attempt=job.attempt,
             max_attempts=job.max_attempts, lease_token=job.lease_token, worker_id=self.worker_id,
+            expert=is_expert(job.job_type, self.roles),
         )
         log.info("job started", extra=self._log_extra(job))
         try:
@@ -283,6 +289,7 @@ class Worker:
             concurrency=self.concurrency, running=len(self._slots),
             running_job_ids=[str(j) for j in self._slots], started_at=self._started_at,
             last_seen=datetime.now(UTC).isoformat(),
+            roles=self.roles or list(ROLE_LABELS),
         )
         try:
             publish_heartbeat(get_redis(), info, ttl_seconds=int(HEARTBEAT_SECONDS * 3))

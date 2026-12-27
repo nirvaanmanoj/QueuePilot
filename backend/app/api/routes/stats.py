@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.errors import NotFoundError
 from app.handlers import registered_job_types
+from app.handlers.catalog import CATALOG, TaskType
+from app.handlers.examples import make_example
 from app.models import JobStatus
 from app.schemas import ActivityEvent, RetryStats, StatsSummary
 from app.services import queries
@@ -44,6 +47,20 @@ def recent_events(
     db: DbSession, limit: Annotated[int, Query(ge=1, le=200)] = 50
 ) -> list[ActivityEvent]:
     return [ActivityEvent.model_validate(dict(r)) for r in queries.recent_events(db, limit)]
+
+
+@router.get("/task-types", response_model=list[TaskType], summary="Task forms and examples for the website")
+def task_types() -> list[TaskType]:
+    return CATALOG
+
+
+@router.get("/task-types/{job_type}/example", response_model=dict[str, Any],
+            summary="A made-up example, new for each n")
+def task_example(job_type: str, n: Annotated[int, Query(ge=0, le=10**9)] = 0) -> dict[str, Any]:
+    example = make_example(job_type, n)
+    if example is None:
+        raise NotFoundError(f"no example for {job_type!r}")
+    return example
 
 
 @router.get("/job-types", response_model=list[str], summary="Registered job types")

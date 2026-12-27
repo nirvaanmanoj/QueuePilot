@@ -60,6 +60,9 @@ function Get-Running([string]$Name) {
     $file = Join-Path $PidDir "$Name.pid"
     if (-not (Test-Path $file)) { return $null }
     $proc = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
+    # After a reboot Windows may hand the saved number to an unrelated program.
+    # Ours always started before its pid file was written; a stranger started later.
+    if ($proc -and $proc.StartTime -gt (Get-Item $file).LastWriteTime.AddSeconds(2)) { $proc = $null }
     if (-not $proc) { Remove-Item $file -ErrorAction SilentlyContinue }
     return $proc
 }
@@ -128,9 +131,17 @@ switch ($Command) {
         Write-Host 'QueuePilot (hidden, logs in .local\logs):'
         Start-Hidden 'api' $Python @('-m', 'uvicorn', 'app.api.main:app', '--host', '127.0.0.1', '--port', '8000') $Backend 8000
         Start-Hidden 'dispatcher' $Python @('-m', 'app.dispatcher', '--metrics-port', '9100') $Backend 9100
+        # Together the workers always cover every role.
+        $names = 'Ana', 'Ben', 'Cara', 'Dev'
+        $roles = @{
+            1 = @('writer,data,web,general')
+            2 = @('writer,general', 'data,web')
+            3 = @('writer,general', 'data', 'web')
+            4 = @('writer', 'data', 'web', 'general')
+        }[$Workers]
         foreach ($i in 1..$Workers) {
             Start-Hidden "worker-$i" $Python @('-m', 'app.worker', '--concurrency', "$Concurrency",
-                '--worker-id', "worker-$i", '--metrics-port', "$(9100 + $i)") $Backend (9100 + $i)
+                '--worker-id', $names[$i - 1], '--roles', $roles[$i - 1], '--metrics-port', "$(9100 + $i)") $Backend (9100 + $i)
         }
         Update-DashboardBuild
         # The optimised production build, served by Vite's preview server

@@ -21,7 +21,17 @@ export const useRecentEvents = (limit = 25) =>
 export const useWorkers = () =>
   useQuery({ queryKey: ["workers"], queryFn: api.workers, refetchInterval: REFRESH_MS });
 
-export const useJobTypes = () => useQuery({ queryKey: ["job-types"], queryFn: api.jobTypes, staleTime: 60_000 });
+export const useTaskTypes = () =>
+  useQuery({ queryKey: ["task-types"], queryFn: api.taskTypes, staleTime: 60_000 });
+
+/** Friendly name for a job type; falls back to the technical one. */
+export function useTaskTitle(): (jobType: string) => string {
+  const { data } = useTaskTypes();
+  return (jobType) => data?.find((t) => t.job_type === jobType)?.title ?? jobType;
+}
+
+export const useLatestJobs = (limit: number) =>
+  useQuery({ queryKey: ["latest", limit], queryFn: () => api.listJobs({}, undefined, limit), refetchInterval: REFRESH_MS });
 
 export const useJob = (id: string) =>
   useQuery({ queryKey: ["job", id], queryFn: () => api.getJob(id), refetchInterval: REFRESH_MS });
@@ -55,6 +65,17 @@ export function useRetryJob() {
   return useMutation({
     mutationFn: ({ id, extraAttempts }: { id: string; extraAttempts?: number }) =>
       api.retryJob(id, extraAttempts),
+    onSuccess: invalidate,
+  });
+}
+
+export const useExample = () =>
+  useMutation({ mutationFn: ({ jobType, n }: { jobType: string; n: number }) => api.example(jobType, n) });
+
+export function useAssignJob() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ id, target }: { id: string; target: { role?: string; assigned_worker?: string } }) => api.assignJob(id, target),
     onSuccess: invalidate,
   });
 }

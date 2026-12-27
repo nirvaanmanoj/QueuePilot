@@ -33,28 +33,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-export const shortId = (id: string): string => id.slice(0, 8);
-
 export const formatNumber = (n: number): string => new Intl.NumberFormat().format(n);
-
-/** First line of an error, without the traceback the worker appends. */
-export function errorHeadline(error: string | null | undefined): string {
-  if (!error) return "";
-  return error.split("\n", 1)[0] ?? "";
-}
-
-/**
- * Event / error text for display: drops internal worker identities
- * ("claimed by worker-1", "worker host-1234-ab12 stopped renewing it"),
- * which are operator details, not something dashboard users need.
- */
-export function describeEvent(message: string | null | undefined): string {
-  if (!message) return "";
-  return message
-    .replace(/ claimed by \S+$/, " started")
-    .replace(/^lease expired: worker \S+ stopped renewing it.*$/, "the worker stopped responding; job recovered")
-    .replace(/^attempt (\d+) lease_expired;/, "attempt $1 lost its worker;");
-}
 
 /** Share of `part` in `whole` as a 0-100 width, never NaN. */
 export const percent = (part: number, whole: number): number => (whole > 0 ? (part / whole) * 100 : 0);

@@ -116,6 +116,7 @@ def _run_handler(
     """
     try:
         from app.handlers import JobContext, PermanentError, get_handler
+        from app.handlers.catalog import basic_note
 
         fn = get_handler(job_type)
         if fn is None:
@@ -127,6 +128,8 @@ def _run_handler(
                 result = {}
             elif not isinstance(result, dict):
                 result = {"value": result}
+            if not context.get("expert") and (note := basic_note(job_type)):
+                result["note"] = note  # say so when a non-specialist did it
             json.dumps(result)  # must be storable as JSON
             return ("ok", result)
         except PermanentError as exc:

@@ -12,7 +12,8 @@ A reliable background-job platform the user built to learn from and explain in
 technical interviews: FastAPI + PostgreSQL (source of truth) + Redis (wake-up
 hints and heartbeats only) + worker processes + dispatcher + React dashboard +
 Prometheus. All 10 planned phases are **done**, plus a worker process pool
-(2026-11-27). 252 backend and 34 frontend tests pass.
+(2026-11-27) and a redesigned website with task assignment (2026-12-25).
+314 backend and 33 frontend tests pass.
 
 ## Working with this user
 
@@ -49,11 +50,13 @@ thing from a terminal:
 - Everything: `.\scripts\check-all.ps1` (add `-WithSimulation` for the chaos run)
 - Chaos demo: `backend\.venv\Scripts\python.exe demo\simulate_documents.py --documents 100`
 
-When calling these scripts from Claude's tools, launch them via
-`Start-Process powershell ... -WindowStyle Hidden -PassThru` with `*>` to a log
-file and `WaitForExit()`. Calling them directly hangs the tool, because the
-hidden child processes inherit its output pipe. **Never `TaskStop` a command
-that started services**: it can kill them.
+**Starting it from Claude's tools:** use `Invoke-CimMethod Win32_Process Create`
+(hidden, output `*>` to a log file), then wait for that process id. Processes started with
+`Start-Process` seem to belong to Claude's session: on 2026-12-25 everything was
+force-closed when a session ended and the user found the page dead. Calling the scripts
+directly hangs the tool (children inherit its output pipe), and `TaskStop` on a
+command that started services can kill them. If the page won't open, check
+the ports first; usually nothing is running.
 
 ## Environment (Windows 11, no Docker, no admin)
 
@@ -79,6 +82,8 @@ that started services**: it can kill them.
 | Polling a dead child's pipe raises `BrokenPipeError` on Windows | Handled in `executor.py` `_pipe_state()` |
 | Git `autocrlf` would break Linux shell scripts | `.gitattributes` keeps LF (CRLF only for `*.ps1`) |
 | Every process exports every metric name | Query Prometheus with `sum(...)` |
+| After a reboot a saved pid may belong to another program | `Get-Running` in `queuepilot.ps1` compares start times |
+| Python on Windows can lack root certificates | `web.check` adds the `certifi` list (never disable checking) |
 
 ## Tests
 
@@ -91,7 +96,10 @@ that started services**: it can kill them.
   `app.worker`) and whether services are running.
 - Frontend: `cd frontend; npx tsc --noEmit -p tsconfig.json; npx vitest run`.
 - Lint: `cd backend; .\.venv\Scripts\python.exe -m ruff check app tests ..\demo`.
-- Schema drift: `alembic check`. Migrations: 0001 (schema), 0002 (max_attempts ≤ 1000).
+- Schema drift: `alembic check`. Migrations: 0001 (schema), 0002 (max_attempts ≤ 1000),
+  0003 (role, assigned_worker).
+- Faster: run the suite as two halves at once (test_reliability + test_worker, and the
+  rest), giving the second `POSTGRES_DB=queuepilot_b_test REDIS_KEY_PREFIX=queuepilot-btest`.
 
 ## Code map
 
@@ -102,13 +110,34 @@ backend/app/worker/executor.py  EXECUTOR_MODE: pool (default; warm reused proces
                                 timeout/crash, recycled every 100 jobs) or process (fresh per job); orphan guard
 backend/app/dispatcher/main.py  promote PENDING/RETRYING -> QUEUED, reap expired leases
 backend/app/services/           submission (idempotency + fingerprint), queries, manual retry
-backend/app/handlers/           registry, document.process (idempotent upsert), demo.* handlers
+backend/app/handlers/           registry, tasks.py (text/data/web), document.process, demo.*, catalog.py (forms), examples.py
 backend/app/api/                routes, error format, ObservabilityMiddleware (request id, metrics)
 backend/app/metrics.py          Prometheus metrics + DB-backed state gauges
 frontend/src/                   React dashboard (TanStack Query polling every 2 s)
 demo/simulate_documents.py      500-doc chaos simulation with invariant checks
 scripts/                        queuepilot.ps1, services.ps1, check-all.ps1, run-workers.ps1, run-dispatcher.ps1
 ```
+
+## Website and tasks
+
+- Look (approved by the user, who disliked the "AI-generated" style): a plain work log.
+  White/near-black page, thin rules, one green, IBM Plex Sans. **No** cards, pills, icon
+  rows, gradients or grids of number tiles. Colours are tokens in `frontend/src/index.css`.
+- Words: "task" not job, "Needs attention" not dead letter; no jargon. All wording lives in
+  `frontend/src/lib/words.ts`.
+- Never show process ids or hostnames. Workers have names: Ana (writer, general), Ben (data,
+  web); names and roles are set in `queuepilot.ps1`.
+- New task type = a handler, an entry in `handlers/catalog.py` and an example maker in
+  `handlers/examples.py`; the form builds itself from `GET /task-types`. The example button
+  must give a **different example on every click** (n counts up; a test checks this) and
+  picks the matching role.
+- The worker list lives on its own page (`/workers`, linked only from the footer); keep it
+  off the dashboard.
+- The right worker must do **better** work (user request): handlers check `ctx.expert` (worker
+  has the task's role) and do more, never fake slowness for others. `expert_adds` in
+  `catalog.py` describes the extra; it feeds the result's note, the form's hint and `/workers`.
+  A test compares expert and basic results on the examples. The form starts on the right role.
+- Roles are in `backend/app/roles.py` (labels repeated in `words.ts`).
 
 ## Performance (2 workers × 4 slots; benchmark: `.tmpench.py`, needs the system running)
 
@@ -127,16 +156,10 @@ Known flake: `test_all_workers_killed_mid_run_then_restarted` failed once in
 process mode under heavy load on 2026-11-27 and couldn't be reproduced in 8
 reruns (both modes). Investigate if it recurs.
 
-## Open items (as of 2026-11-27)
+## Open items (as of 2026-12-25)
 
+1. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
+2. The user asked on 2026-12-27 to put the project on GitHub; check `git remote -v` to see
+   whether that has happened.
 
-1. **Paused, waiting for the user:** hiding worker names elsewhere in the
-   dashboard. The Processing panel already hides process details (the user
-   chose "simple status only"). I then started removing worker names from the
-   activity feed and job detail page (`describeEvent()` was added, but nothing
-   uses it yet), and the user **stopped those edits**. Don't continue without
-   asking; `describeEvent()` may need removing if they don't want it.
-2. Docker Compose, Dockerfiles and CI have never been executed (no Docker).
-3. No git remote; the user hasn't asked to push anywhere.
-
-Everything else is committed (see `git log`). Ask before committing new work.
+Ask before committing new work.

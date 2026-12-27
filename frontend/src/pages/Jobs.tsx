@@ -1,83 +1,51 @@
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
-import { useJobList, useJobTypes } from "../api/hooks";
+import { useJobList, useTaskTypes } from "../api/hooks";
 import { JOB_STATUSES, type JobStatus } from "../api/types";
-import { JobTable } from "../components/JobTable";
-import { statusLabel } from "../components/StatusBadge";
-import { Button, Card, Empty, ErrorNotice, Skeleton } from "../components/ui";
+import { More, TaskList } from "../components/TaskList";
+import { ErrorNotice, FIELD, PageTitle } from "../components/ui";
+import { STATUS_WORD } from "../lib/words";
 
 export function Jobs() {
   // Filters live in the URL, so a filtered view can be bookmarked or shared.
   const [params, setParams] = useSearchParams();
-  const selected = params.getAll("status").filter((s): s is JobStatus => (JOB_STATUSES as readonly string[]).includes(s));
-  const jobType = params.get("type") ?? "";
-  const { data: types } = useJobTypes();
-  const list = useJobList({ status: selected, job_type: jobType || undefined });
-
-  function toggle(status: JobStatus) {
-    const next = selected.includes(status) ? selected.filter((s) => s !== status) : [...selected, status];
-    setParams((p) => {
-      p.delete("status");
-      next.forEach((s) => p.append("status", s));
-      return p;
-    });
-  }
-
+  const wanted = params.get("status");
+  const status = JOB_STATUSES.find((s): s is JobStatus => s === wanted);
+  const type = params.get("type") ?? "";
+  const { data: types } = useTaskTypes();
+  const list = useJobList({ status: status && [status], job_type: type || undefined });
   const jobs = list.data?.pages.flatMap((p) => p.items) ?? [];
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold tracking-tight">Jobs</h1>
+  const set = (key: string, value: string) =>
+    setParams((p) => { if (value) p.set(key, value); else p.delete(key); return p; });
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
-        {JOB_STATUSES.map((status) => {
-          const on = selected.includes(status);
-          return (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(status)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${on
-                ? "bg-indigo-600 text-white ring-indigo-600"
-                : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"}`}
-            >
-              {statusLabel(status)}
-            </button>
-          );
-        })}
-        <select
-          aria-label="Filter by job type"
-          value={jobType}
-          onChange={(e) => setParams((p) => { if (e.target.value) p.set("type", e.target.value); else p.delete("type"); return p; })}
-          className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
-        >
-          <option value="">All job types</option>
-          {types?.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-        {(selected.length > 0 || jobType) && (
-          <Button onClick={() => setParams({})}>Clear filters</Button>
+  return (
+    <>
+      <PageTitle>Tasks</PageTitle>
+      <div className="mb-3 flex flex-wrap items-end gap-4">
+        <label>Show
+          <select className={`${FIELD} mt-1`} value={status ?? ""} onChange={(e) => set("status", e.target.value)}>
+            <option value="">Everything</option>
+            {JOB_STATUSES.map((s) => <option key={s} value={s}>{STATUS_WORD[s]}</option>)}
+          </select>
+        </label>
+        <label>Kind of task
+          <select className={`${FIELD} mt-1`} value={type} onChange={(e) => set("type", e.target.value)}>
+            <option value="">Any</option>
+            {types?.map((t) => <option key={t.job_type} value={t.job_type}>{t.title}</option>)}
+          </select>
+        </label>
+        {(status || type) && (
+          <button type="button" onClick={() => setParams({})} className="py-2 underline underline-offset-4">Clear</button>
         )}
       </div>
-
-      <Card>
+      <div className="border-t border-ink">
         {list.error ? <ErrorNotice error={list.error} />
-          : list.isPending ? <Skeleton className="h-64" />
-          : jobs.length === 0 ? <Empty>No jobs match these filters.</Empty>
-          : (
-            <>
-              <JobTable jobs={jobs} />
-              <div className="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>Showing {jobs.length} job{jobs.length === 1 ? "" : "s"}, newest first</span>
-                {list.hasNextPage && (
-                  <Button onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                    {list.isFetchingNextPage ? "Loading…" : "Load more"}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-      </Card>
-    </div>
+          : list.isPending ? <p className="py-6 text-soft">Loading…</p>
+          : jobs.length > 0 ? <><TaskList jobs={jobs} /><More list={list} /></>
+          : status || type ? <p className="py-6">No tasks match. <button type="button" onClick={() => setParams({})} className="underline underline-offset-4">Show everything</button></p>
+          : <p className="py-6">No tasks yet. <Link to="/submit" className="font-semibold text-accent underline underline-offset-4">Add your first one</Link></p>}
+      </div>
+    </>
   );
 }

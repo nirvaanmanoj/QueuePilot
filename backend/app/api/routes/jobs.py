@@ -17,6 +17,7 @@ from app.models import JobStatus
 from app.queue.signals import notify_jobs_available
 from app.schemas import (
     IDEMPOTENCY_KEY_PATTERN,
+    AssignRequest,
     ErrorResponse,
     JobCreate,
     JobDetail,
@@ -25,6 +26,7 @@ from app.schemas import (
     RetryRequest,
 )
 from app.services import queries
+from app.services.assignment import assign_job
 from app.services.retry import retry_job
 from app.services.submission import submit_job
 
@@ -103,6 +105,19 @@ def list_jobs(
         db, statuses=status_filter, job_type=job_type, limit=limit, cursor=cursor
     )
     return JobPage(items=[JobSummary.model_validate(r) for r in rows], next_cursor=next_cursor)
+
+
+@router.post(
+    "/{job_id}/assign",
+    response_model=JobDetail,
+    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    summary="Change who may take a waiting job",
+)
+def assign(job_id: uuid.UUID, body: AssignRequest, db: DbSession, rds: RedisClient) -> JobDetail:
+    assign_job(db, job_id, body)
+    db.commit()
+    notify_jobs_available(rds)
+    return JobDetail.model_validate(queries.get_job(db, job_id))
 
 
 @router.post(

@@ -1,109 +1,99 @@
 import { Link } from "react-router";
 
-import { useRecentEvents, useStats } from "../api/hooks";
-import { ATTEMPT_OUTCOMES, JOB_STATUSES } from "../api/types";
-import { outcomeLabel, StatusBadge, statusHint, statusLabel } from "../components/StatusBadge";
-import { BarList, Card, Empty, ErrorNotice, Skeleton, StatCard } from "../components/ui";
-import { WorkersPanel } from "../components/WorkersPanel";
-import { formatDuration, formatNumber, percent, shortId, timeAgo } from "../lib/format";
+import { useLatestJobs, useRecentEvents, useStats, useTaskTitle, useWorkers } from "../api/hooks";
+import type { StatsSummary } from "../api/types";
+import { TaskList } from "../components/TaskList";
+import { ErrorNotice, Heading } from "../components/ui";
+import { formatDuration, formatNumber, percent, timeAgo } from "../lib/format";
+import { eventWords, plural, workerSentence, workSentence } from "../lib/words";
 
-function ActivityFeed() {
-  const { data, error, isPending } = useRecentEvents(20);
-  if (error) return <ErrorNotice error={error} />;
-  if (isPending) return <Skeleton className="h-64" />;
-  if (data.length === 0) return <Empty>No activity yet. Submit a job to get started.</Empty>;
+function Activity() {
+  const { data } = useRecentEvents(12);
+  const title = useTaskTitle();
   return (
-    <ol className="-my-1 divide-y divide-slate-100 dark:divide-slate-800">
-      {data.map((e) => (
-        <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm">
-          <span className="w-16 shrink-0 text-xs text-slate-500 tabular-nums dark:text-slate-400" title={e.created_at}>
-            {timeAgo(e.created_at)}
-          </span>
-          <Link to={`/jobs/${e.job_id}`} className="font-mono text-xs text-indigo-700 hover:underline dark:text-indigo-300">
-            {shortId(e.job_id)}
-          </Link>
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">{e.job_type}</span>
-          <span className="flex items-center gap-1">
-            {e.from_status && (<><StatusBadge status={e.from_status} /><span aria-hidden className="text-slate-400">→</span></>)}
-            <StatusBadge status={e.to_status} />
-          </span>
-          {e.message && (
-            <span className="min-w-0 basis-full truncate pl-[4.5rem] text-xs text-slate-500 sm:basis-auto sm:pl-0 dark:text-slate-400" title={e.message}>
-              {e.message}
+    <section>
+      <Heading>What just happened</Heading>
+      <ol className="pt-2">
+        {data?.map((e) => (
+          <li key={e.id} className="grid grid-cols-[5.5rem_1fr] gap-3 py-1">
+            <span className="text-soft tabular-nums" title={e.created_at}>{timeAgo(e.created_at)}</span>
+            <span>
+              <Link to={`/jobs/${e.job_id}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{title(e.job_type)}</Link>
+              {" "}{eventWords(e)}
             </span>
-          )}
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Numbers({ s }: { s: StatsSummary }) {
+  const o = s.retries.attempts_by_outcome;
+  const attempts = Object.values(o).reduce((a, b) => a + b, 0);
+  const rows: [string, string][] = [
+    ["Tasks so far", formatNumber(s.total)],
+    ["Done", formatNumber(s.by_status.COMPLETED)],
+    ["Done in the last minute", formatNumber(s.completed_last_minute)],
+    ["Scheduled for later", formatNumber(s.by_status.PENDING)],
+    ["Failed, can't be retried", formatNumber(s.by_status.FAILED)],
+    ["Typical time per task", formatDuration(s.avg_duration_ms)],
+    ["Slowest 5% take over", formatDuration(s.p95_duration_ms)],
+    ["Tasks that needed another try", formatNumber(s.retries.jobs_with_retries)],
+    ["Tries that worked", attempts ? `${percent(o.SUCCEEDED, attempts).toFixed(0)}%` : "—"],
+    ["Tries that ran out of time", formatNumber(o.TIMEOUT)],
+    ["Rescued from a crashed worker", formatNumber(o.LEASE_EXPIRED)],
+  ];
+  return (
+    <section>
+      <Heading>The numbers</Heading>
+      <dl className="pt-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-1">
+            <dt className="text-soft">{label}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
 export function Overview() {
-  const { data: s, error, isPending } = useStats();
+  const { data: stats, error } = useStats();
+  const { data: workers } = useWorkers();
+  const { data: latest } = useLatestJobs(10);
 
-  if (error) return <ErrorNotice error={error} />;
-  if (isPending) {
-    return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {Array.from({ length: 10 }, (_, i) => <Skeleton key={i} />)}
-      </div>
-    );
-  }
+  if (error && !stats) return <ErrorNotice error={error} />;
+  if (!stats || !latest) return <p className="text-soft">Loading…</p>;
 
-  const b = s.by_status;
-  const attemptsTotal = ATTEMPT_OUTCOMES.reduce((n, o) => n + s.retries.attempts_by_outcome[o], 0);
-  const successRate = percent(s.retries.attempts_by_outcome.SUCCEEDED, attemptsTotal);
-
+  const attention = stats.by_status.DEAD;
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Live view of every job. Refreshes every 2 seconds.</p>
-      </div>
+    <div className="space-y-12">
+      <h1 className="text-2xl leading-snug sm:text-[2rem]">
+        {workSentence(stats)} {workerSentence(workers)}
+        {attention > 0 && (
+          <>
+            {" "}
+            <Link to="/dead-letter" className="text-bad underline decoration-1 underline-offset-[6px] hover:decoration-2">
+              {plural(attention, "task needs", "tasks need")} attention.
+            </Link>
+          </>
+        )}
+      </h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard label="Total jobs" value={formatNumber(s.total)} />
-        <StatCard label="Pending" value={formatNumber(b.PENDING)} sub="scheduled for later" />
-        <StatCard label="Queue depth" value={formatNumber(s.queue_depth)} sub="ready, waiting for a worker" />
-        <StatCard label="Running" value={formatNumber(b.RUNNING)} />
-        <StatCard label="Retrying" value={formatNumber(b.RETRYING)} sub="waiting out backoff" />
-        <StatCard label="Completed" value={formatNumber(b.COMPLETED)} sub={`${formatNumber(s.completed_last_minute)} in the last minute`} />
-        <StatCard label="Failed" value={formatNumber(b.FAILED)} sub="non-retryable" />
-        <StatCard label="Dead-letter" value={formatNumber(b.DEAD)} sub={b.DEAD > 0 ? <Link className="underline" to="/dead-letter">review →</Link> : "retries exhausted"} emphasis={b.DEAD > 0} />
-        <StatCard label="Avg execution" value={formatDuration(s.avg_duration_ms)} sub={`p95 ${formatDuration(s.p95_duration_ms)}`} />
-        <StatCard label="Attempt success" value={attemptsTotal ? `${successRate.toFixed(1)}%` : "—"} sub={`${formatNumber(attemptsTotal)} attempts`} />
-      </div>
+      <section>
+        <Heading aside={<Link to="/jobs" className="underline underline-offset-4">All tasks</Link>}>Latest tasks</Heading>
+        {latest.items.length > 0 ? <TaskList jobs={latest.items} /> : (
+          <p className="py-6">
+            No tasks yet. <Link to="/submit" className="font-semibold text-accent underline underline-offset-4">Add your first one</Link>; there are examples to start from.
+          </p>
+        )}
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-2">
-          <WorkersPanel />
-          <Card title="Jobs by status">
-            <BarList
-              ariaLabel="Number of jobs in each status"
-              items={JOB_STATUSES.map((st) => ({ key: st, label: statusLabel(st), value: b[st], hint: statusHint(st) }))}
-            />
-          </Card>
-          <Card title="Retry statistics">
-            <dl className="mb-4 grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-slate-500 dark:text-slate-400">Jobs that needed retries</dt>
-                <dd className="text-lg font-semibold tabular-nums">{formatNumber(s.retries.jobs_with_retries)}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500 dark:text-slate-400">Total retries</dt>
-                <dd className="text-lg font-semibold tabular-nums">{formatNumber(s.retries.total_retries)}</dd>
-              </div>
-            </dl>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Attempts by outcome</h3>
-            <BarList
-              ariaLabel="Number of attempts by outcome"
-              items={ATTEMPT_OUTCOMES.map((o) => ({ key: o, label: outcomeLabel(o), value: s.retries.attempts_by_outcome[o] }))}
-            />
-          </Card>
-        </div>
-        <Card title="Recent activity" className="lg:col-span-3" action={<Link to="/jobs" className="text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-300">All jobs →</Link>}>
-          <ActivityFeed />
-        </Card>
+      <div className="grid gap-12 md:grid-cols-2">
+        <Activity />
+        <Numbers s={stats} />
       </div>
     </div>
   );

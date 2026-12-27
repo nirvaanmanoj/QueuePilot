@@ -81,6 +81,8 @@ The dead-letter queue is **not a table**: it is `status = 'DEAD'` plus
 WITH picked AS (
     SELECT id FROM jobs
      WHERE status = 'QUEUED' AND run_at <= now()
+       AND (assigned_worker IS NULL OR assigned_worker = :worker)   -- routing
+       AND (role IS NULL OR role = ANY(:roles))
      ORDER BY priority DESC, run_at
      LIMIT :free_slots
        FOR UPDATE SKIP LOCKED            -- rows another worker is claiming are skipped
@@ -100,6 +102,17 @@ WITH picked AS (
   all happen together or not at all.
 * All times use the **database clock** (`now()`), so worker clock skew can't
   make a lease look valid or expired when it isn't.
+
+**Routing.** `role` and `assigned_worker` (at most one, enforced by a CHECK) limit
+who may claim a job; both NULL means anyone. A worker without `--roles` covers
+every role. Jobs waiting for an absent worker don't block others: the query skips
+them. `POST /jobs/{id}/assign` changes the target while a job is still waiting.
+A wake-up token isn't addressed, so a routed job can wait up to
+`POLL_INTERVAL_SECONDS` when the token wakes the wrong worker.
+
+**Skill.** The worker sets `JobContext.expert` when the job type's catalogue role is
+one of its own; handlers do their thorough version only then. Otherwise the
+result carries a `note` saying what the specialist would have added.
 
 Tested by 8 threads racing over 300 jobs (each claimed exactly once) and 3
 real worker processes over 150 jobs.

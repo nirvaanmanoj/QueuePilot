@@ -23,6 +23,7 @@ class WorkerOut(BaseModel):
     running_job_ids: list[str]
     started_at: str
     last_seen: str
+    roles: list[str] = []
 
 
 class WorkersResponse(BaseModel):

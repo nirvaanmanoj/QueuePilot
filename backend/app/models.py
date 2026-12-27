@@ -97,6 +97,10 @@ class Job(Base):
         server_default=JobStatus.PENDING.value,
     )
 
+    # Who may take it: a role, one named worker, or (both NULL) anyone.
+    role: Mapped[str | None] = mapped_column(Text)
+    assigned_worker: Mapped[str | None] = mapped_column(Text)
+
     # Idempotency: same key => same logical job. NULL keys are allowed many times.
     idempotency_key: Mapped[str | None] = mapped_column(Text, unique=True)
     payload_hash: Mapped[str | None] = mapped_column(Text)
@@ -130,6 +134,15 @@ class Job(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     dead_lettered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    @property
+    def subject(self) -> str | None:
+        """What the job is about, for lists: a web address, a name, the first words."""
+        for key in ("url", "document_id", "text", "rows", "first", "names", "message"):
+            value = self.payload.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip().splitlines()[0][:80]
+        return None
+
     attempt_history: Mapped[list[JobAttempt]] = relationship(
         back_populates="job", cascade="all, delete-orphan", passive_deletes=True,
         order_by="JobAttempt.attempt_number",
@@ -146,6 +159,7 @@ class Job(Base):
         CheckConstraint("attempts >= 0", name="attempts_non_negative"),
         CheckConstraint(f"max_attempts BETWEEN 1 AND {MAX_ATTEMPTS_LIMIT}", name="max_attempts_range"),
         CheckConstraint("timeout_seconds > 0", name="timeout_positive"),
+        CheckConstraint("role IS NULL OR assigned_worker IS NULL", name="single_assignment"),
         CheckConstraint("length(job_type) BETWEEN 1 AND 100", name="job_type_length"),
         # A RUNNING job must always have an owner and an expiry.
         CheckConstraint(

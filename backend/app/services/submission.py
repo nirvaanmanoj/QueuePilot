@@ -60,6 +60,11 @@ def request_fingerprint(req: JobCreate) -> str:
         "max_attempts": req.max_attempts,
         "timeout_seconds": req.timeout_seconds,
     }
+    # Added only when set, so fingerprints stored before assignment existed still match.
+    if req.role:
+        canonical["role"] = req.role
+    if req.assigned_worker:
+        canonical["assigned_worker"] = req.assigned_worker
     blob = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -97,6 +102,8 @@ def submit_job(
             run_at=run_at,
             max_attempts=req.max_attempts or settings.default_max_attempts,
             timeout_seconds=req.timeout_seconds or settings.default_timeout_seconds,
+            role=req.role,
+            assigned_worker=req.assigned_worker,
             idempotency_key=idempotency_key,
             payload_hash=fingerprint,
         )

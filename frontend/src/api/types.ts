@@ -29,6 +29,10 @@ export interface JobSummary {
   duration_ms: number | null;
   last_error: string | null;
   dead_lettered_at: string | null;
+  role: string | null;
+  assigned_worker: string | null;
+  /** What the task is about: a web address, a document name, the first words of a text. */
+  subject: string | null;
 }
 
 export interface Attempt {
@@ -94,6 +98,8 @@ export interface JobCreate {
   run_at?: string;
   max_attempts?: number;
   timeout_seconds?: number;
+  role?: string;
+  assigned_worker?: string;
 }
 
 export interface RetryResult {
@@ -110,6 +116,28 @@ export interface WorkerInfo {
   running_job_ids: string[];
   started_at: string;
   last_seen: string;
+  roles: string[];
+}
+
+export interface TaskField {
+  name: string;
+  label: string;
+  kind: "text" | "long_text" | "number" | "yes_no";
+  help: string;
+  required: boolean;
+  min: number | null;
+  max: number | null;
+}
+
+export interface TaskType {
+  job_type: string;
+  title: string;
+  description: string;
+  role: string | null;
+  /** What only that role does: "A web checker would also ..." */
+  expert_adds: string;
+  group: "everyday" | "test";
+  fields: TaskField[];
 }
 
 export interface WorkersResponse {

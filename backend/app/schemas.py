@@ -11,9 +11,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models import PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, AttemptOutcome, JobStatus
+from app.roles import WORKER_NAME_PATTERN, Role
 
 JOB_TYPE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
 MAX_PAYLOAD_BYTES = 64 * 1024
@@ -44,6 +45,17 @@ class JobCreate(BaseModel):
     )
     max_attempts: int | None = Field(default=None, ge=1, le=50)
     timeout_seconds: int | None = Field(default=None, ge=1, le=3600)
+    role: Role | None = Field(default=None, description="Only workers with this role may take it")
+    assigned_worker: str | None = Field(
+        default=None, pattern=WORKER_NAME_PATTERN,
+        description="Only this worker may take it; it waits if the worker is offline",
+    )
+
+    @model_validator(mode="after")
+    def _one_assignment(self) -> JobCreate:
+        if self.role and self.assigned_worker:
+            raise ValueError("choose a role or a worker, not both")
+        return self
 
     @field_validator("payload")
     @classmethod
@@ -68,6 +80,21 @@ class RetryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     extra_attempts: int = Field(default=3, ge=1, le=20, description="How many more tries to allow")
+
+
+class AssignRequest(BaseModel):
+    """Both omitted = open to anyone."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role | None = None
+    assigned_worker: str | None = Field(default=None, pattern=WORKER_NAME_PATTERN)
+
+    @model_validator(mode="after")
+    def _one_assignment(self) -> AssignRequest:
+        if self.role and self.assigned_worker:
+            raise ValueError("choose a role or a worker, not both")
+        return self
 
 
 class RetryResult(BaseModel):
@@ -113,6 +140,9 @@ class JobSummary(_ORM):
     duration_ms: int | None
     last_error: str | None
     dead_lettered_at: datetime | None
+    role: str | None
+    assigned_worker: str | None
+    subject: str | None
 
 
 class JobDetail(JobSummary):

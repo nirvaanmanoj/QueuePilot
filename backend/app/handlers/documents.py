@@ -28,6 +28,7 @@ import hashlib
 import os
 import random
 import time
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
@@ -60,6 +61,7 @@ class Analysis:
     word_count: int
     checksum: str
     title: str
+    topics: tuple[str, ...]
 
 
 def analyze(document_id: str, pages: int) -> Analysis:
@@ -73,6 +75,7 @@ def analyze(document_id: str, pages: int) -> Analysis:
         word_count=len(words),
         checksum=hashlib.sha256(text.encode()).hexdigest(),
         title=" ".join(words[:5]).title(),
+        topics=tuple(w for w, _ in Counter(words).most_common(3)),
     )
 
 
@@ -149,7 +152,9 @@ def process_document(payload: dict[str, Any], ctx: JobContext) -> dict[str, Any]
     if fault == "crash_after_write":
         os._exit(137)  # the write is committed, but nobody will hear about it
 
+    about = f" Mostly about: {', '.join(analysis.topics)}." if ctx.expert else ""
     return {
+        "summary": f"Read {pages:,} page{'' if pages == 1 else 's'}, {analysis.word_count:,} words.{about}",
         "document_id": document_id,
         "pages": pages,
         "word_count": analysis.word_count,

@@ -1,4 +1,4 @@
-import { errorHeadline, formatDuration, percent, shortId, timeAgo } from "./format";
+import { formatDuration, percent, timeAgo } from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -32,9 +32,6 @@ describe("timeAgo", () => {
 });
 
 describe("helpers", () => {
-  it("shortens ids", () => expect(shortId("7222b8af-ea7e-43b2")).toBe("7222b8af"));
-  it("keeps only the first line of an error", () =>
-    expect(errorHeadline("RuntimeError: boom\nTraceback (most recent call last):\n  ...")).toBe("RuntimeError: boom"));
   it("never divides by zero", () => {
     expect(percent(5, 0)).toBe(0);
     expect(percent(1, 4)).toBe(25);

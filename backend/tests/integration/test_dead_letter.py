@@ -74,7 +74,8 @@ def test_manual_retry_of_dead_job_lets_it_succeed(
 
         resp = client.post(f"/jobs/{job_id}/retry", json={"extra_attempts": 3})
         assert resp.status_code == 200
-        assert resp.json()["status"] == "QUEUED"
+        # The live worker may already have picked it up by the time the reply is written.
+        assert resp.json()["status"] in ("QUEUED", "RUNNING")
         assert resp.json()["max_attempts"] == 4  # 1 used + 3 more
         assert resp.json()["dead_lettered_at"] is None
 
